@@ -13,24 +13,30 @@ header,footer,dialog,.panel>*:not(.sheet){display:none!important}main,.panel{mar
 .sheet:last-of-type{break-after:auto}.sheet h2{margin:18px 0 22px;font-size:32px}.sheet article{padding:14px 17px;margin:13px 0;break-inside:avoid}.sheet p{font-size:14px;margin:6px 0 0}.sheet .note{position:absolute;bottom:13mm;left:16mm;right:16mm;border-top:1px solid #ccd4eb;padding-top:10px}.mini{margin:6px 0}.mini svg{max-width:33px}.compare svg{max-width:22px}.sheet:first-of-type article{padding:22px;margin:22px 0}.score{padding:32px}.score b{font-size:54px}
 }select,input{font:inherit;color:#182343;background:white;border:1px solid #cdd5ed;border-radius:12px;padding:10px}select{font-size:15px}input{display:block;margin:12px 0 20px;width:100%}.actions{display:flex;flex-wrap:wrap;gap:12px}.actions button{font-size:16px}.diploma{display:none}.border{height:100%;border:2px solid #b99b56;outline:1px solid #d6c193;outline-offset:-9px;padding:52px;text-align:center;display:flex;align-items:center;justify-content:space-evenly;flex-direction:column;background:radial-gradient(ellipse at top,#e9edff,transparent 56%),#fffdf7}.seal{font:72px Georgia;color:#af893d}.border h2{font:48px/1.15 Georgia;letter-spacing:-2px;margin:0}.recipient{font:italic 36px/1.2 Georgia;color:#3348ab;overflow-wrap:anywhere;width:100%;padding:10px 0;border-bottom:1px solid #c8ab68}.border p{font-size:20px;line-height:1.5}.grade{font-size:34px;font-weight:bold}.disclaimer{font-size:13px;color:#535e72}
 @media(max-width:520px){header>div{display:flex;align-items:flex-end;flex-direction:column}header button.link{padding:4px}header{padding:10px 0}.hero h1{font-size:clamp(42px,12vw,54px)}}
-@media print{body.certOnly .sheet{display:none}body.certOnly .sheet.diploma{display:block;padding:11mm;break-after:auto}.sheet:not(.diploma):nth-last-of-type(2){break-after:auto}.sheet article{padding:12px 16px;margin:10px 0}.mini svg{max-width:30px}.sheet:first-of-type article{padding:17px;margin:18px 0}.border h2{font-size:46px}.border p{font-size:19px}}</style>
-<header></header><main id="main" tabindex="-1"></main><footer></footer><dialog></dialog><script>
+@media print{body.certOnly .sheet{display:none}body.certOnly .sheet.diploma{display:block;padding:11mm;break-after:auto}.sheet:not(.diploma):nth-last-of-type(2){break-after:auto}.sheet article{padding:12px 16px;margin:10px 0}.mini svg{max-width:30px}.sheet:first-of-type article{padding:17px;margin:18px 0}.border h2{font-size:46px}.border p{font-size:19px}}@media print{#sandbox{display:none}}@media screen{
+body{background:#f5f6fa;color:#13183d}header{border:0;padding:24px 0}header strong{font-size:36px;letter-spacing:-2.7px}strong i{background:#5441eb;transform:rotate(-12deg);box-shadow:inset -8px -8px 0 #8874ff}select{border-radius:30px;padding:9px 14px;font-size:14px}.hero{min-height:0;grid-template-columns:1fr .96fr;gap:4%;padding:34px 0 42px}.hero small{background:none;color:#5743de;padding:0}.hero small:before{content:'✦';margin-right:8px;font-size:18px}.hero h1{font-size:clamp(52px,5.7vw,82px);margin:14px 0 20px;line-height:1.01;letter-spacing:-.064em}.hero em{color:#5542e7}.hero p{font-size:18px;max-width:405px}.hero button:not(.pick),.actions button,.row button:not(.link){background:#523de4;box-shadow:0 6px 14px #523de428;padding:17px 28px}.hero .meta{font-size:14px;margin-top:15px}
+.demo{background:radial-gradient(circle at 10% 0%,#40327a,transparent 62%),#17173e;border-radius:34px;position:relative;color:white;text-align:center;padding:30px 9%;box-shadow:0 18px 32px #1d205722;overflow:hidden}
+.demo:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#b2acff40 1px,transparent 1px);background-size:20px 20px;pointer-events:none}.demo>*{position:relative}.demo .row{font-size:12px;letter-spacing:1.5px;font-weight:700;color:#cbc8ff}.demo .row span{color:#8aebc8}.grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;width:min(80%,285px);margin:22px auto}.grid9>div{border-radius:16px;background:#ffffff12;border:1px solid #ffffff18;aspect-ratio:1;display:grid;place-items:center}.grid9 svg{width:72%}.grid9>div:last-child{background:#ffffff08;border:2px dashed #9b92ff;color:#d6d0ff;font-size:32px}.picks{display:flex;justify-content:center;gap:12px}.hero .pick{border-radius:15px;background:#fff;padding:4px;width:60px;height:60px;display:grid;place-items:center}.pick:hover,.pick:focus-visible{transform:translateY(-4px);outline:3px solid #9e95ff}.demo .answer{font-size:16px;margin:8px 0 17px;font-weight:600}.features article{background:white;border:1px solid #e6e7f0;border-radius:20px;padding:22px}.features small{color:#5942d6}.features b{font-size:20px;letter-spacing:-.6px}.features article:before{content:"";float:right;width:36px;height:36px;border-radius:50%;background:#bcb2ff}.features article:nth-child(2):before{background:#ffab92;border-radius:8px;transform:rotate(45deg);width:30px;height:30px}.features article:last-child:before{background:#65d4af;clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0}.panel{margin-top:26px}.panel h2{font-weight:700;line-height:1.12}progress{accent-color:#5842ec}.options button.selected{background:#ebe7ff;border-color:#5842ec}.options button:hover{border-color:#5842ec}
+}
+@media screen and (max-width:760px){.hero{grid-template-columns:1fr;gap:25px;padding:14px 0 26px}.hero h1{font-size:clamp(43px,12vw,60px)}.hero p{font-size:16px;margin-bottom:20px}.demo{padding:22px 6%}.grid9{max-width:222px}.hero .pick{width:49px;height:49px}header{padding:12px 0}.hero .meta{font-size:13px}.demo .row{font-size:10px}}
+</style>
+<header></header><div id="sandbox" style="text-align:center;color:#344bdf;font-weight:600"></div><main id="main" tabindex="-1"></main><footer></footer><dialog></dialog><script>
 const questions=__QUESTIONS__;
 const offline=__OFFLINE__;
 const main=document.querySelector('main');
 let attempt=new URLSearchParams(location.search).get('id')||'';
 let step=0, answers=[],busy=false;
 const btn=(name,fn,cls='')=>'<button class="'+cls+'" onclick="'+fn+'">'+name+'</button>';
-function art(){
-let blocks='';
-for(let y=0;y<3;y++)for(let x=0;x<3;x++){
-let h=[[1,2,1],[2,3,2],[1,2,1]][y][x];
-for(let z=0;z<h;z++){
-let colors=[['#97abff','#516af1','#253ab5'],['#ffd96f','#ffa648','#ef7046'],['#b7e5c6','#6fc8aa','#208c82']][(x+y+z*2)%3];
-if(x===1&&y===1&&z===2)colors=['#ffb6a1','#ff8366','#d74b41'];
-blocks+='<g transform="translate('+(270+71*(x-y))+' '+(254+41*(x+y)-83*z-(z===2?32:0))+')" stroke="#17264b" stroke-width="2.2" stroke-linejoin="round"><path fill="'+colors[1]+'" d="M-67 0L0 39V116L-67 77Z"/><path fill="'+colors[2]+'" d="M67 0L0 39V116L67 77Z"/><path fill="'+colors[0]+'" d="M0 -39L67 0L0 39L-67 0Z"/></g>';
-}}
-return '<svg viewBox="0 0 540 555" aria-hidden="true"><circle cx="270" cy="280" r="232" fill="#e9edfc"/><ellipse cx="270" cy="280" rx="256" ry="235" stroke="#9ca9de" stroke-dasharray="4 8" fill="none"/><path d="M50 356L270 232L493 356L270 489Z" fill="#263b9340"/>'+blocks+'<g fill="#344bdf"><path d="M106 87l6 22 22 6-22 6-6 22-6-22-22-6 22-6Z"/><circle cx="458" cy="177" r="10"/></g><circle cx="410" cy="66" r="15" fill="#ffa77d" stroke="#182343" stroke-width="2"/></svg>';
+function symbol(v){
+ return tile(v).replace('#f67651','#ff936f').replace('#7751d8','#b7a3ff').replace('#087e74','#51dbb2').replace('#364fea','#6681ff')
+}
+function demo(){
+ return '<div class="demo"><div class="row">'+tr('sample')+'<span>● '+tr('practice')+'</span></div><div class="grid9">'+['o','t','d','d','o','t','t','d'].map(x=>'<div>'+symbol(x)+'</div>').join('')+'<div id="missing">?</div></div><div class="answer" role="status">'+tr('which')+'</div><div class="picks">'+['s','d','o','t'].map((v,i)=>btn(symbol(v),'guess('+i+')','pick')).join('')+'</div></div>'
+}
+function guess(i){
+ const ok=i===2;
+ document.querySelector('#missing').innerHTML=ok?symbol('o'):'?';
+ document.querySelector('.answer').textContent=tr(ok?'won':'hint')
 }
 function tile(v){
 let shape={o:'<circle cx="32" cy="32" r="20" fill="#f67651"/>',d:'<path d="M32 6L58 32 32 58 6 32Z" fill="#7751d8"/>',t:'<path d="M32 7L58 54H6Z" fill="#087e74"/>',s:'<rect x="11" y="11" width="42" height="42" rx="6" fill="#364fea"/>'};
@@ -55,6 +61,11 @@ if(!v.startsWith('@'))return v;
 return v.slice(1).split('|').map(row=>'<span class="strip">'+(choice&&!/[0-9]/.test(row)?row.split(''):row.trim().split(' ')).map(tile).join('')+'</span>').join('')
 }
 const strings={
+sample:'AQUECIMENTO~WARM-UP~CALENTAMIENTO',practice:'SEM PONTOS~PRACTICE~SIN PUNTOS',
+which:'Qual figura falta?~Which shape is missing?~¿Qué figura falta?',
+won:'Acertou! Cada linha tem três formas diferentes.~Correct! Each row has three different shapes.~¡Bien! Cada fila tiene tres figuras distintas.',
+hint:'Tente de novo. Observe as formas de cada linha.~Try again. Look at the shapes in each row.~Inténtalo otra vez. Observa las figuras de cada fila.',
+sandbox:'Ambiente de teste · Nenhuma cobrança real~Test mode · No real charges~Modo de prueba · Sin cargos reales',
 help:'Como funciona?~How it works~Cómo funciona',
 info:'São 30 questões em três níveis, sem limite de tempo. Cada acerto vale um ponto. Você pode voltar e trocar de idioma sem perder suas respostas.~Answer 30 questions across three levels at your own pace. Each correct answer earns one point. You can go back or change languages without losing answers.~Responde 30 preguntas en tres niveles a tu ritmo. Cada acierto vale un punto. Puedes volver o cambiar de idioma sin perder tus respuestas.',
 free:'A pontuação é gratuita. A versão online oferece relatório e certificado por US$ 9,99. Na prévia, ambos são gratuitos.~Your score is free. The online report and certificate cost US$9.99. Both are free in this preview mode.~La puntuación es gratuita. El informe y el certificado en línea cuestan US$ 9,99. Ambos son gratuitos en la vista previa.',
@@ -95,6 +106,7 @@ function chromeUI(){
  document.documentElement.lang=languages[lang];
  document.title='Nexo · '+tr('brand');
  document.querySelector('header').innerHTML='<strong><i></i>nexo</strong><div><select aria-label="Idioma / Language" onchange="switchTo(+this.value)">'+['Português','English','Español'].map((x,i)=>'<option value="'+i+'" '+(i===lang?'selected':'')+'>'+x+'</option>').join('')+'</select>'+btn(tr('help'),'helpDialog()','link')+'</div>';
+ if(!offline)document.querySelector('#sandbox').textContent=tr('sandbox');
  document.querySelector('footer').innerHTML='<b>© Nexo</b><span>'+tr('note')+'</span>';
  document.querySelector('dialog').innerHTML='<h2>'+tr('help')+'</h2><p>'+tr('info')+'</p><p>'+tr('free')+'</p><form method="dialog"><button>OK</button></form>';
 }
@@ -105,7 +117,7 @@ function switchTo(i){
 }
 function home(){
  view='home';person='';current=null;
- main.innerHTML='<section class="hero"><div><small>'+tr('brand').toUpperCase()+'</small><h1>'+tr('hero')+'</h1><p>'+tr('intro')+'</p>'+btn(tr('start')+' &nbsp; →','start()')+'<div class="meta">'+tr('meta')+'</div></div>'+art()+'</section><div class="features">'+[0,1,2].map(i=>'<article><small>'+(1+i*10)+' – '+(10+i*10)+'</small><b>'+tr('l'+i)+'</b><p>'+tr('d'+i)+'</p></article>').join('')+'</div>'
+ main.innerHTML='<section class="hero"><div><small>'+tr('brand').toUpperCase()+'</small><h1>'+tr('hero')+'</h1><p>'+tr('intro')+'</p>'+btn(tr('start')+' &nbsp; →','start()')+'<div class="meta">'+tr('meta')+'</div></div>'+demo()+'</section><div class="features">'+[0,1,2].map(i=>'<article><small>'+(1+i*10)+' – '+(10+i*10)+'</small><b>'+tr('l'+i)+'</b><p>'+tr('d'+i)+'</p></article>').join('')+'</div>'
 }
 function start(){step=0;answers=[];render()}
 function render(){

@@ -7,6 +7,7 @@ test('checkout and signed payment gate', async t => {
   const env = { STRIPE_SECRET_KEY: 'sk_test_fake', STRIPE_WEBHOOK_SECRET: 'whsec_fake',
     APP_ORIGIN: 'https://quiz.example', DB_PATH: ':memory:', QUIZ_SERVICE_KEY: 'x'.repeat(43) };
   assert.throws(() => createApp({ ...env, QUIZ_SERVICE_KEY: '' }));
+  assert.throws(()=>createApp({...env,STRIPE_SECRET_KEY:'sk_live_dummy'}));
   const stripe = new Stripe(env.STRIPE_SECRET_KEY);
   let id;
   const session = { id: 'cs_test', status: 'open', url: 'https://checkout.stripe.com/example' };
@@ -60,6 +61,7 @@ test('checkout and signed payment gate', async t => {
   session.id='cs_test_browser';
   const url='http://127.0.0.1:'+server.address().port;
   const headers={origin:env.APP_ORIGIN,'content-type':'application/json'};
+  assert.deepEqual(await (await fetch(url+'/healthz')).json(),{status:'ok',stripeMode:'test'});
   const html=await (await fetch(url)).text();
   assert.ok(!html.includes('losango, losango'));
   const answers=require('./quiz').items.map(item=>item[4]);
@@ -75,7 +77,19 @@ test('checkout and signed payment gate', async t => {
   assert.equal((await fetch(url+'/create-checkout-session',{method:'POST',headers,body:JSON.stringify({lang:'es'})})).status,200);
   assert.equal(id,payload.id);
   assert.equal((await send()).status,200);
-  assert.equal((await (await get()).json()).result.review.length,30);
+  const unlocked=(await (await get()).json()).result;
+  assert.equal(unlocked.review.length,30);
+  const nodes={main:{focus(){}}};
+  const context=require('node:vm').createContext({
+    document:{documentElement:{},querySelector:k=>nodes[k]??={}},
+    location:{search:'?lang=es'},URLSearchParams,unlocked
+  });
+  require('node:vm').runInContext(html.split('<script>')[1].split('</script>')[0]+
+    ";show(unlocked);rename('Alex Silva')",context);
+  assert.equal(nodes.main.innerHTML.match(/class="sheet"/g).length,11);
+  assert.match(nodes.main.innerHTML,/Certificado de finalización/);
+  assert.equal(nodes['.recipient'].textContent,'Alex Silva');
+  assert.equal(nodes['#certButton'].disabled,false);
   delete headers.cookie;
   assert.equal((await get()).status,401);
 });

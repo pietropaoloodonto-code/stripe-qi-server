@@ -12,7 +12,7 @@ const bearer = req => /^Bearer ([A-Za-z0-9_-]+)$/.exec(req.get('authorization'))
 function createApp(env, client) {
   const { STRIPE_SECRET_KEY: key, STRIPE_WEBHOOK_SECRET: secret,
     QUIZ_SERVICE_KEY: service, APP_ORIGIN: origin, DB_PATH: path } = env;
-  if (!/^sk_(test|live)_.+/.test(key || '') || !/^whsec_.+/.test(secret || '') ||
+  if (!/^sk_test_.+/.test(key || '') || !/^whsec_.+/.test(secret || '') ||
       !/^[a-zA-Z0-9_-]{43,}$/.test(service || '') || !path ||
       !origin?.startsWith('https://') || new URL(origin).origin !== origin)
     throw Error('Invalid configuration. See .env.example');
@@ -43,7 +43,7 @@ function createApp(env, client) {
       return res.sendStatus(400);
     }
     if (event.type !== 'checkout.session.completed' ||
-        event.livemode !== key.startsWith('sk_live_')) return res.sendStatus(200);
+        event.livemode !== false) return res.sendStatus(200);
     const s = event.data.object;
     if (s.object !== 'checkout.session' || s.mode !== 'payment' ||
         s.payment_status !== 'paid' || s.amount_total !== price ||
@@ -70,6 +70,10 @@ function createApp(env, client) {
   });
 
   const html = require('./build')();
+  app.get('/healthz', (req,res)=>{
+    db.prepare('SELECT 1 FROM orders LIMIT 1').get();
+    res.json({status:'ok',stripeMode:'test'});
+  });
   app.get(['/', '/quiz'], (req,res)=>res.send(html));
   app.post('/attempt', limit(15), express.json({limit:'2kb'}), (req,res)=>{
     if(req.get('origin')!==origin) return res.sendStatus(403);

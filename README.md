@@ -19,3 +19,7 @@ Depois de concluir a tentativa, abra a revisão e escolha Relatório PDF. Digite
 
 O navegador envia apenas índices de respostas para /attempt. O servidor devolve total e identificador e grava um cookie HttpOnly por tentativa. /create-checkout-session cobra US$ 9,99 uma vez. /results exige o cookie e a confirmação do pagamento. Guarde o link de retorno para rever o relatório no mesmo navegador. Tentativas expiram em sete dias e a limpeza é horária. Sem recuperação de conta ou revogação automática por reembolso. Antes de vender, revise privacidade, termos e atendimento.
 
+
+## Ambiente de teste
+
+Esta versão recusa chaves de produção e ignora eventos de produção. O Dockerfile usa Node 24. Monte um volume persistente em /data com permissão de escrita para o usuário node. Use uma instância e configure a verificação HTTP em /healthz. O endpoint verifica a leitura do banco e a configuração local, sem consultar o Stripe. APP_ORIGIN deve apontar para a mesma origem HTTPS usada para iniciar e concluir a compra. Não misture domínios na mesma tentativa.
