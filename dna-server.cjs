@@ -1,3 +1,23 @@
+function installFunnel(app,file,apps,allowed){
+ const crypto=require('node:crypto'),sql=new (require('node:sqlite').DatabaseSync)(file)
+ const verifier=crypto.createPublicKey({key:Buffer.from('MCowBQYDK2VwAyEALPsaMGwgkBA85WMQB2qrVbkOwC2CgJ7zb+q6AWtLiZ0=','base64'),type:'spki',format:'der'})
+ sql.exec('PRAGMA busy_timeout=2000;CREATE TABLE IF NOT EXISTS funnel_v1(day TEXT,product TEXT,stage TEXT,n INTEGER NOT NULL,PRIMARY KEY(day,product,stage))')
+ const add=sql.prepare('INSERT INTO funnel_v1 VALUES(date("now"),?,?,1) ON CONFLICT(day,product,stage) DO UPDATE SET n=n+1'.replace('"now"',"'now'"))
+ const stages=['visit','start','third','twoThirds','finish','checkout']
+ const throttle=rateLimit({windowMs:60000,limit:180,legacyHeaders:false})
+ app.post('/funnel',throttle,express.json({limit:'256b'}),(req,res)=>{
+   const {product,stage}=req.body||{}
+   if(!allowed(req)||!apps.includes(product)||!stages.includes(stage))return res.sendStatus(400)
+   add.run(product,stage);res.sendStatus(204)
+ })
+ app.get('/funnel',throttle,(req,res)=>{
+   const ts=req.get('x-pipa-time')||'',sig=req.get('x-pipa-signature')||''
+   if(!/^\d{13}$/.test(ts)||Math.abs(Date.now()-Number(ts))>60000||!crypto.verify(null,Buffer.from('funnel:'+apps[0]+':'+ts),verifier,Buffer.from(sig,'base64')))return res.sendStatus(403)
+   sql.exec("DELETE FROM funnel_v1 WHERE day<date('now','-89 day')")
+   res.json({days:sql.prepare("SELECT day,product,stage,n FROM funnel_v1 WHERE day>=date('now','-29 day') ORDER BY day").all()})
+ })
+ return ()=>sql.close()
+}
 const express=require('express'),Stripe=require('stripe'),{rateLimit}=require('express-rate-limit'),{randomBytes,createHash}=require('node:crypto'),fs=require('node:fs');
 const premium=require('./premium.cjs');
 const hash=s=>createHash('sha256').update(s).digest('hex');
@@ -28,6 +48,7 @@ app.post(live?'/webhook/live':'/webhook',express.raw({type:'application/json',in
  console.log('Creator DNA payment verified')}
  res.sendStatus(200)
 });
+app.locals.closeFunnel=installFunnel(app,env.CREATOR_DB||':memory:',['creator'],req=>req.get('origin')===origin)
 app.use(express.json({limit:'2kb'}));
 app.use((req,res,next)=>{
  if(!ready)return res.sendStatus(503);

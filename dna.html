@@ -49,17 +49,45 @@ return {rank,format:['Em frente à câmera','Narração sobre imagens','Imagens 
 const main=document.querySelector('main');let step=0,answers=[],busy=false;
 function info(){document.querySelector('dialog').showModal()}
 function topView(){window.scrollTo(0,0);main.style.outline='none';main.focus({preventScroll:true})}
-function home(){stopScan();id='';paidHTML='';sessionStorage.removeItem('creator-v1');answers=[];main.innerHTML='<section class="intro"><small>Teste de perfil criativo</small><h1>Qual é o seu<br>DNA de<br><em>criador digital?</em></h1><p>Quer criar conteúdo e não sabe por onde começar? Receba grátis uma sugestão de nicho, um formato e uma ideia para o primeiro post.</p><button class="cta" onclick="start()">Descobrir meu nicho <span>→</span></button><div class="meta">36 perguntas<i></i>5 a 7 min<i></i>Grátis</div><p class="notice">'+T[63]+'</p>'+(mail?'<button style="color:#dcc2ff;text-decoration:underline" onclick="recovery()">'+T[64]+'</button>':'')+'</section>';topView()}
-function start(){id='';paidHTML='';step=0;answers=[];render()}
+function home(){pulse('visit');stopScan();id='';paidHTML='';sessionStorage.removeItem('creator-v1');answers=[];main.innerHTML='<section class="intro"><small>Teste de perfil criativo</small><h1>Qual é o seu<br>DNA de<br><em>criador digital?</em></h1><p>Quer criar conteúdo e não sabe por onde começar? Receba grátis uma sugestão de nicho, um formato e uma ideia para o primeiro post.</p><button class="cta" onclick="start()">Descobrir meu nicho <span>→</span></button><div class="meta">36 perguntas<i></i>5 a 7 min<i></i>Grátis</div><p class="notice">'+T[63]+'</p>'+(mail?'<button style="color:#dcc2ff;text-decoration:underline" onclick="recovery()">'+T[64]+'</button>':'')+'</section>';topView()}
+function pulse(stage){
+ try{
+ if(location.protocol!=='https:'||navigator.webdriver||navigator.globalPrivacyControl||navigator.doNotTrack==='1')return
+ const product='creator',key='pipa-v1-'+product+'-'+new Date().toISOString().slice(0,10)+'-'+stage
+ if(sessionStorage.getItem(key))return
+ sessionStorage.setItem(key,'1')
+ fetch('/funnel',{method:'POST',keepalive:true,credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({product,stage})}).then(r=>{if(!r.ok)sessionStorage.removeItem(key)}).catch(()=>sessionStorage.removeItem(key))
+ }catch{}
+}
+let ordersUI={}
+function shuffled(k,n){
+ if(!ordersUI[k]){
+ let a=Array.from({length:n},(_,i)=>i)
+ for(let i=n-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ if(k>0&&ordersUI[k-1]?.join()===a.join())a.push(a.shift())
+ ordersUI[k]=a
+ }
+ return ordersUI[k]
+}
+function start(){ordersUI={};pulse('start');id='';paidHTML='';step=0;answers=[];render()}
 function back(){if(!busy){if(step){step--;render()}else home()}}
-function choose(i){if(!busy){answers[step]=i;render();main.querySelectorAll('button')[i].focus()}}
+function choose(i){if(!busy){answers[step]=i;render();main.querySelectorAll('button')[ordersUI[step].indexOf(i)].focus()}}
 function advance(){if(answers[step]==null)return;if(step===35)return analyze();step++;render();topView()}
-function render(){
+function render(){if(step===12)pulse('third');if(step===24)pulse('twoThirds');
 let [q,...choices]=step<12?['Quanto você gosta de '+topics[step][1]+'?','Não me interessa','Tenho um pouco de curiosidade','Gosto bastante','Eu faria isso no meu tempo livre']:step<24?['Nos últimos seis meses, quantas vezes você '+topics[step-12][2]+'?','Nenhuma vez','Uma vez','Algumas vezes','Com frequência']:style[step-24];
-main.innerHTML='<section class="quiz"><div class="row"><small>'+['Interesses','Experiência','Estilo criativo'][Math.floor(step/12)]+'</small><div class="mono">'+(step+1)+' / 36</div></div><div class="track"><div style="width:'+((step+1)/36*100)+'%"></div></div><h2>'+q+'</h2>'+choices.map((c,i)=>'<button class="option" aria-pressed="'+(answers[step]===i)+'" onclick="choose('+i+')"><b>'+'ABCD'[i]+'</b>'+c+'</button>').join('')+'<div class="row actions"><button class="ghost" onclick="back()">← Voltar</button><button class="cta" '+(answers[step]==null?'disabled':'')+' onclick="advance()">'+(step===35?'Revelar meu DNA':'Próxima')+' <span>→</span></button></div></section>'}
+const L=['pt','en','es'].indexOf(lang)
+if(step<12){
+ const task=topics[step][3]
+ q=[ 'Você tem uma tarde livre para criar este post. Qual seria sua reação?', 'You have an afternoon to make this post. How do you feel about it?', 'Tienes una tarde para crear esta publicación. ¿Cómo reaccionas?' ][L]
+ choices=[['Escolheria outro tema','Só tentaria com um roteiro pronto','Faria uma versão para testar','Já imagino uma série inteira'],['I would pick another topic','Only with a ready-made script','I would try one version','I can already picture a series'],['Elegiría otro tema','Solo con un guion listo','Haría una versión de prueba','Ya imagino una serie completa']][L]
+ q='<small>'+['BRIEFING','CREATIVE BRIEF','PROPUESTA'][L]+' · '+topics[step][0]+'</small><br>'+task+'<p style="font-size:17px;letter-spacing:normal;line-height:1.5">'+q+'</p>'
+}else if(step<24){
+ choices=[['Nenhuma vez','Uma vez','Duas a cinco vezes','Seis vezes ou mais'],['Never','Once','Two to five times','Six times or more'],['Nunca','Una vez','De dos a cinco veces','Seis veces o más']][L]
+}
+main.innerHTML='<section class="quiz"><div class="row"><small>'+['Interesses','Experiência','Estilo criativo'][Math.floor(step/12)]+'</small><div class="mono">'+(step+1)+' / 36</div></div><div class="track"><div style="width:'+((step+1)/36*100)+'%"></div></div><h2>'+q+'</h2>'+shuffled(step,choices.length).map((i,pos)=>'<button class="option" aria-pressed="'+(answers[step]===i)+'" onclick="choose('+i+')"><b>'+'ABCD'[pos]+'</b>'+choices[i]+'</button>').join('')+'<div class="row actions"><button class="ghost" onclick="back()">← Voltar</button><button class="cta" '+(answers[step]==null?'disabled':'')+' onclick="advance()">'+(step===35?'Revelar meu DNA':'Próxima')+' <span>→</span></button></div></section>'}
 let timer,reportOpen=false;
 function stopScan(){clearInterval(timer);document.body.classList.remove('analysis');busy=false}
-function analyze(){try{persist()}catch{}
+function analyze(){pulse('finish');try{persist()}catch{}
  if(paused||matchMedia('(prefers-reduced-motion: reduce)').matches)return result();
  busy=true;document.body.classList.add('analysis');topView();
  const phases=['Comparando os 12 nichos','Cruzando interesse e prática','Identificando seu arquétipo','Montando seu plano de 30 dias'];
@@ -94,7 +122,7 @@ let page=sheet(1,T[45],'<h2>'+title+'</h2><p>'+(ties>1?T[51]:'')+'</p><div class
 main.innerHTML='<article class="book">'+page+paidHTML+'</article>';topView()
 }
 async function post(path){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({answers,lang,id,live})});if(!r.ok)throw Error();return r.json()}
-async function checkout(){if(checking)return;checking=true;result('Stripe…');try{persist();let r=await post('/checkout');id=r.id;persist();location.assign(r.url)}catch{checking=false;result(T[61])}}
+async function checkout(){if(checking)return;checking=true;result('Stripe…');try{persist();let r=await post('/checkout');id=r.id;persist();pulse("checkout");location.assign(r.url)}catch{checking=false;result(T[61])}}
 async function verify(){if(checking)return;checking=true;result(T[56]);try{let r=await post('/report');paidHTML=r.html;checking=false;result(live?T[62]:T[62]+' • '+r.source)}catch{checking=false;result(T[58])}}
 let recovered=[];
 function recovery(token=''){
