@@ -34,6 +34,7 @@ function createApp(env, client) {
   const app = express();
   app.locals.close = () => { clearInterval(timer); db.close(); };
   app.disable('x-powered-by');
+  if(env.RAILWAY_PUBLIC_DOMAIN)app.set('trust proxy',1);
   app.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
@@ -126,7 +127,12 @@ function createApp(env, client) {
           success_url: origin + '/quiz?checkout=returned&id=' + o.id + '&lang=' + lang,
           cancel_url: origin + '/quiz?checkout=cancelled&id=' + o.id + '&lang=' + lang
         }, { idempotencyKey: o.id });
-    } catch {
+    } catch (err) {
+      // Only diagnostic fields. Never log the request, message or credentials.
+      console.error('Checkout failure', JSON.stringify({
+        type:err.type, status:err.statusCode, code:err.code,
+        param:err.param, network:err.detail?.code, request:err.requestId
+      }));
       return res.sendStatus(502);
     }
     if (session.status !== 'open' || !session.url) return res.sendStatus(409);
