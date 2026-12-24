@@ -143,18 +143,37 @@ function resumeLink(){
  try{const last=localStorage.getItem('nexo-paid');return last&&/^[a-f0-9]{32}$/.test(last)&&!prepaid?btn(tr('again'),'resumePaid()','link'):''}catch{return ''}
 }
 function resumePaid(){attempt=localStorage.getItem('nexo-paid');check()}
-function home(){
+function home(){if(!prepaid)pulse('visit');
  view='home';person='';current=null;
  main.innerHTML='<section class="hero"><div><small>'+tr('brand').toUpperCase()+'</small><h1>'+tr('hero')+'</h1><p>'+tr('intro')+'</p>'+btn((prepaid?tr('next'):tr('start'))+' &nbsp; →','start()')+'<div class="meta">'+(prepaid?tr('included'):tr('meta'))+'</div><p class="hint">'+(prepaid?'':tr('unit'))+'</p>'+resumeLink()+'</div>'+demo()+'</section><div class="features">'+[0,1,2].map(i=>'<article><small>'+(1+i*10)+' – '+(10+i*10)+'</small><b>'+tr('l'+i)+'</b><p>'+tr('d'+i)+'</p></article>').join('')+'</div>'
 }
-function start(){step=0;answers=[];render()}
+function pulse(stage){
+ try{
+ if(location.protocol!=='https:'||navigator.webdriver||navigator.globalPrivacyControl||navigator.doNotTrack==='1')return
+ const product='nexo',key='pipa-v1-'+product+'-'+new Date().toISOString().slice(0,10)+'-'+stage
+ if(sessionStorage.getItem(key))return
+ sessionStorage.setItem(key,'1')
+ fetch('/funnel',{method:'POST',keepalive:true,credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({product,stage})}).then(r=>{if(!r.ok)sessionStorage.removeItem(key)}).catch(()=>sessionStorage.removeItem(key))
+ }catch{}
+}
+let ordersUI={}
+function shuffled(k,n){
+ if(!ordersUI[k]){
+ let a=Array.from({length:n},(_,i)=>i)
+ for(let i=n-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ if(k>0&&ordersUI[k-1]?.join()===a.join())a.push(a.shift())
+ ordersUI[k]=a
+ }
+ return ordersUI[k]
+}
+function start(){ordersUI={};pulse('start');step=0;answers=[];render()}
 function render(){
-view='quiz';let [category,titles,prompt,options]=questions[step],title=titles[lang],area=tr('l'+Math.floor(step/10))+' · '+tr('a'+category);
-main.innerHTML='<section class="panel"><div class="stagebar">'+[0,1,2].map(i=>'<span class="'+(i===Math.floor(step/10)?'now':'')+'">'+tr('l'+i)+'</span>').join('')+'</div><div class="row"><small>'+area.toUpperCase()+'</small><b>'+(step+1)+' / 30</b></div><progress value="'+(step+1)+'" max="30"></progress><h2>'+title+'</h2><div class="prompt '+(category===2?'':'big')+'">'+draw(prompt)+'</div><div class="options '+(category===0?'big':'')+'">'+options.map((v,i)=>btn(draw(v,true),'choose('+i+')',answers[step]===i?'selected':'').replace('<button','<button aria-pressed="'+(answers[step]===i)+'" data-letter="'+'ABCD'[i]+'"')).join('')+'</div><div class="row">'+btn('← '+tr('back'),'back()','link')+btn(step===29?tr('finish'):tr('next')+' →','next()')+'</div><div role="alert"></div></section>';
+view='quiz';if(step===10)pulse('third');if(step===20)pulse('twoThirds');let [category,titles,prompt,options]=questions[step],title=titles[lang],area=tr('l'+Math.floor(step/10))+' · '+tr('a'+category);
+main.innerHTML='<section class="panel"><div class="stagebar">'+[0,1,2].map(i=>'<span class="'+(i===Math.floor(step/10)?'now':'')+'">'+tr('l'+i)+'</span>').join('')+'</div><div class="row"><small>'+area.toUpperCase()+'</small><b>'+(step+1)+' / 30</b></div><progress value="'+(step+1)+'" max="30"></progress><h2>'+title+'</h2><div class="prompt '+(category===2?'':'big')+'">'+draw(prompt)+'</div><div class="options '+(category===0?'big':'')+'">'+shuffled(step,4).map((i,pos)=>btn(draw(options[i],true),'choose('+i+')',answers[step]===i?'selected':'').replace('<button','<button aria-pressed="'+(answers[step]===i)+'" data-letter="'+'ABCD'[pos]+'"')).join('')+'</div><div class="row">'+btn('← '+tr('back'),'back()','link')+btn(step===29?tr('finish'):tr('next')+' →','next()')+'</div><div role="alert"></div></section>';
 
 main.querySelectorAll('button')[5].disabled=answers[step]===undefined||busy;
 }
-function choose(i){if(!busy){answers[step]=i;render();main.querySelectorAll('button')[i].focus()}}
+function choose(i){if(!busy){answers[step]=i;render();main.querySelectorAll('button')[shuffled(step,4).indexOf(i)].focus()}}
 function back(){if(!busy){if(step){step--;render()}else home()}}
 async function api(path,method='GET',body){
 let r=await fetch(path,{method,headers:{'X-Attempt':attempt,'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -164,7 +183,7 @@ async function next(){
 if(busy||answers[step]===undefined)return;
 if(step<29){step++;render();main.focus();return}
 busy=true;render();
-try{let r=offline?offline(answers):await api('/attempt','POST',{answers,payment:prepaid?payment:null});show(r)}catch{main.querySelector('[role=alert]').textContent=tr('error');main.querySelectorAll('button')[5].disabled=false}finally{busy=false}
+try{let r=offline?offline(answers):await api('/attempt','POST',{answers,payment:prepaid?payment:null});pulse('finish');show(r)}catch{main.querySelector('[role=alert]').textContent=tr('error');main.querySelectorAll('button')[5].disabled=false}finally{busy=false}
 }
 function report(r){
  const head=n=>'<div class="row cap"><strong>nexo</strong><small>'+tr('report')+' · '+n+' / 11</small></div>';
@@ -212,7 +231,7 @@ function show(r){
 }
 async function pay(){
  try{sessionStorage.setItem('nexo-language',lang)}catch{}
- try{location.assign((await api('/create-checkout-session','POST',{confirmLive:isLive,lang:['pt','en','es'][lang]})).url)}
+ try{const order=await api('/create-checkout-session','POST',{confirmLive:isLive,lang:['pt','en','es'][lang]});pulse('checkout');location.assign(order.url)}
  catch{document.querySelector('#status').textContent=tr('error')}
 }
 function waiting(){view='waiting';main.innerHTML='<section class="panel"><h2>'+tr('wait')+'</h2></section>'}

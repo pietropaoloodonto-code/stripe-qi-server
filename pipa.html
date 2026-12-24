@@ -30,33 +30,18 @@ function mark(k){let lines=''
 for(let i=0;i<23;i++){let x=24+i*7,y=50+34*Math.sin(i*.32)
 lines+=k===0?'<path d="M'+x+' '+y+'V'+(100-y)+'"/>':k===1?'<rect x="66" y="16" width="68" height="68" transform="rotate('+i*4+' 100 50)"/>':'<ellipse cx="'+(78+i*2)+'" cy="50" rx="38" ry="'+(16+Math.abs(i-11)*2)+'" transform="rotate('+(i*4-44)+' 100 50)"/>'}
 return '<svg aria-hidden="true" viewBox="0 0 200 100" stroke="currentColor" stroke-opacity=".68" fill="none">'+lines+'</svg>'}
-const qs=[
-'Depois de um dia difícil, prefiro|After a hard day, I prefer|Tras un día difícil prefiero',
-'Quando algo me incomoda, costumo|When something bothers me, I tend to|Si algo me molesta suelo',
-'Ao discordar, prefiro|When we disagree, I prefer|Cuando discrepamos prefiero',
-'No fim de semana, quero|On weekends, I want|El fin de semana quiero',
-'Em uma viagem, prefiro|On a trip, I prefer|En un viaje prefiero',
-'Uma noite perfeita inclui|A perfect evening includes|Una noche perfecta incluye',
-'Para comemorar, prefiro|To celebrate, I prefer|Para celebrar prefiero',
-'No dia a dia, adoro receber|Day to day, I love getting|En el día a día me encanta recibir',
-'Quando estou longe, valorizo|When apart, I value|A distancia valoro',
-'Para um encontro, prefiro|For a date, I prefer|Para una cita prefiero',
-'Ao experimentar um hobby, quero|When trying a hobby, I want|Al probar un pasatiempo quiero',
-'Na hora de jantar, escolho|At dinner, I choose|Para cenar elijo',
-'Nas férias prefiro|On vacation I prefer|En vacaciones prefiero',
-'Quando sobra dinheiro, prefiro|With extra money, I prefer|Con dinero extra prefiero',
-'Para o próximo ano, prefiro|For next year, I prefer|Para el próximo año prefiero']
+const qs=["Chego em casa depois de uma conversa difícil no trabalho. O que me ajuda?|I get home after a hard conversation at work. What helps me?|Llego a casa tras una charla difícil en el trabajo. ¿Qué me ayuda?","Um comentário durante o jantar me incomoda. Prefiro…|A comment at dinner bothers me. I prefer…|Un comentario durante la cena me molesta. Prefiero…","Estamos discordando e a conversa começa a se repetir. Quero…|We disagree and start going in circles. I want to…|No estamos de acuerdo y repetimos lo mismo. Quiero…","Surge um sábado livre depois de uma semana cheia. O que me anima?|Saturday opens up after a packed week. What excites me?|Queda libre el sábado tras una semana intensa. ¿Qué me ilusiona?","Aparece uma promoção para viajar no feriado. Quem imagino na viagem?|There is a holiday travel deal. Who do I picture coming along?|Hay una oferta para viajar en un puente. ¿A quién imagino en el viaje?","É meu aniversário e posso escolher a comemoração. Prefiro…|I get to choose my birthday celebration. I prefer…|Puedo elegir cómo celebrar mi cumpleaños. Prefiero…","Acabei de alcançar uma meta importante. O que mais me toca?|I just reached a goal. What touches me most?|Acabo de alcanzar una meta. ¿Qué me emociona más?","Estou com uma entrega apertada. Qual gesto faz diferença?|I have a tight deadline. What gesture matters most?|Tengo una entrega urgente. ¿Qué gesto marca la diferencia?","Vou passar alguns dias fora. Como gosto de sentir carinho?|I will be away for a few days. How do I like to feel loved?|Estaré fuera unos días. ¿Cómo me gusta recibir cariño?","Temos uma hora para um café a dois. Para onde vamos?|We have an hour for coffee. Where should we go?|Tenemos una hora para tomar café. ¿Adónde vamos?","Ganhamos uma aula em dupla. O que me atrai?|We won a class for two. What appeals to me?|Ganamos una clase en pareja. ¿Qué me atrae?","Vamos cozinhar juntos no domingo. Escolho…|We are cooking together on Sunday. I choose…|Vamos a cocinar juntos el domingo. Elijo…","Estamos a uma semana das férias. O que me deixa à vontade?|Vacation starts in a week. What puts me at ease?|Falta una semana para las vacaciones. ¿Qué me da tranquilidad?","Depois das contas sobra um valor para lazer. Prefiro…|We have some leisure money left after bills. I prefer…|Tras pagar las cuentas queda dinero para ocio. Prefiero…","Queremos começar um projeto juntos no ano que vem. Como começamos?|We want a shared project next year. How do we start?|Queremos iniciar un proyecto juntos el próximo año. ¿Cómo empezamos?"],middle=["Contar o essencial e depois descansar|Share the basics, then rest|Contar lo esencial y descansar","Avisar agora e explicar depois|Flag it now and explain later|Avisar ahora y explicarlo después","Resumir o ponto e fazer uma pausa breve|Summarize the issue and take a short break|Resumir el tema y hacer una pausa breve","Almoço a dois e café com amigos|Lunch together and coffee with friends|Almuerzo en pareja y café con amigos","Encontrar amigos em parte da viagem|Meet friends for part of the trip|Ver amigos en parte del viaje","Um jantar com poucos amigos|Dinner with a few friends|Una cena con pocos amigos","Um bilhete junto com um gesto simples|A note and a small gesture|Una nota junto a un pequeño gesto","Uma frase de incentivo e um café|Encouraging words and a coffee|Unas palabras de ánimo y un café","Uma ligação e algo preparado para a volta|A call and a little welcome home|Una llamada y algo preparado para mi regreso","Um café diferente no bairro de sempre|A new café in a familiar neighborhood|Un café nuevo en el barrio de siempre","Uma técnica nova em algo que já pratico|A new technique in a familiar skill|Una técnica nueva en algo conocido","Uma variação de um prato conhecido|A twist on a familiar dish|Una variación de un plato conocido","Reservar só o essencial|Book just the essentials|Reservar solo lo esencial","Dividir entre uma meta e um passeio agora|Split it between a goal and an outing now|Dividir entre una meta y una salida ahora","Escolher uma meta e revisar a cada mês|Pick a goal and review it monthly|Elegir una meta y revisarla cada mes"]
 const ends=[
 'Falar logo;Ter tempo para pensar|Talking right away;Time to think|Hablar enseguida;Tiempo para pensar',
 'Contar na hora;Organizar as ideias|Speak immediately;Gather my thoughts|Contarlo ya;Ordenar mis ideas',
 'Conversar até resolver;Pausar e retomar|Talking it through;A break before returning|Hablar hasta resolverlo;Pausar y volver',
 'Tempo a dois;Encontrar a turma|Time together;Seeing friends|Tiempo en pareja;Ver amigos',
 'Só nós dois;Viajar em grupo|Just us;A group trip|Solo nosotros;Viajar en grupo',
-'Um filme a dois;Uma festa|A movie together;A party|Una película en pareja;Una fiesta',
+'Um jantar só a dois;Uma festa grande|Dinner for two;A big party|Una cena en pareja;Una fiesta grande',
 'Uma carta;Um gesto de cuidado|A letter;A caring gesture|Una carta;Un gesto de cariño',
-'Um elogio;Ajuda prática|A compliment;Practical help|Un cumplido;Ayuda práctica',
+'Ouvir que acreditam em mim;Ajuda com uma tarefa|Hearing that they believe in me;Help with a task|Oír que confían en mí;Ayuda con una tarea',
 'Uma mensagem carinhosa;Uma surpresa na volta|A sweet message;A surprise on return|Un mensaje cariñoso;Una sorpresa al volver',
-'Um lugar favorito;Um lugar novo|An old favorite;A new spot|Un lugar favorito;Un lugar nuevo',
+'Nossa mesa de sempre;Explorar um bairro desconhecido|Our usual table;Explore a new neighborhood|Nuestra mesa habitual;Explorar un barrio desconocido',
 'Aprofundar algo conhecido;Explorar algo inédito|To build on a skill;To explore something new|Mejorar una habilidad;Explorar algo nuevo',
 'Meu prato favorito;Uma receita nova|My favorite dish;A new recipe|Mi plato favorito;Una receta nueva',
 'Roteiro definido;Improviso|A set itinerary;Spontaneity|Itinerario fijo;Improvisar',
@@ -69,7 +54,26 @@ const tips=['Combinem uma frase para pedir uma pausa e um horário para voltar �
 'Voltem ao restaurante favorito e peçam um prato inédito para dividir.|Visit a favorite restaurant and share something new.|Vuelvan a su restaurante favorito y compartan algo nuevo.',
 'Escolham uma data para sair e deixem o destino em aberto.|Pick a date and leave the destination open.|Elijan una fecha y dejen el destino abierto.']
 let phase=0,answers=[]
-function start(){phase=1;answers=[];render()}
+function pulse(stage){
+ try{
+ if(location.protocol!=='https:'||navigator.webdriver||navigator.globalPrivacyControl||navigator.doNotTrack==='1')return
+ const product='love',key='pipa-v1-'+product+'-'+new Date().toISOString().slice(0,10)+'-'+stage
+ if(sessionStorage.getItem(key))return
+ sessionStorage.setItem(key,'1')
+ fetch('/funnel',{method:'POST',keepalive:true,credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({product,stage})}).then(r=>{if(!r.ok)sessionStorage.removeItem(key)}).catch(()=>sessionStorage.removeItem(key))
+ }catch{}
+}
+let ordersUI={}
+function shuffled(k,n){
+ if(!ordersUI[k]){
+ let a=Array.from({length:n},(_,i)=>i)
+ for(let i=n-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ if(k>0&&ordersUI[k-1]?.join()===a.join())a.push(a.shift())
+ ordersUI[k]=a
+ }
+ return ordersUI[k]
+}
+function start(){ordersUI={};pulse('start');phase=1;answers=[];render()}
 let premium=null,prepaid='',busy=false,run=0
 const points=()=>topics.map((_,k)=>6-[0,1,2].reduce((s,i)=>s+Math.abs(answers[k*3+i]-answers[k*3+i+15]),0))
 const post=async(path,data)=>fetch('/love/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
@@ -85,7 +89,7 @@ async function buyReport(btn){
  const data=await r.json()
  localStorage.setItem('loveRef',data.ref)
  localStorage.setItem('loveLang',lang())
- if(data.url)location.assign(data.url)
+ if(data.url){pulse('checkout');location.assign(data.url)}
  else {prepaid='';sessionStorage.removeItem('loveDirect');await recover()}
  }catch{btn.nextElementSibling.textContent=t('Não foi possível abrir. Verifique os cookies e tente novamente.|Could not open. Check cookies and retry.|No se pudo abrir. Revisa las cookies y vuelve a intentar.');btn.disabled=false}
  finally{busy=false}
@@ -136,12 +140,13 @@ let love=location.hash==='#love',n=answers.length,i=n%15
 document.body.className=love?'love':''
 document.documentElement.lang=lang()
 document.title=love?'Love Match · Made by Pipa':'Made by Pipa'
+if(love&&!premium&&!prepaid){if(!phase)pulse('visit');if(n===10)pulse('third');if(n===20)pulse('twoThirds');if(n===30)pulse('finish')}
 if(love&&premium)main.innerHTML=paid()
 else if(love&&phase){
 if(n===30)main.innerHTML=result()
 else if(n===15&&phase===1)main.innerHTML='<div class="panel"><small>Love Match / 02</small><h1>'+t('Passe o aparelho para a outra pessoa.|Pass the device to your partner.|Pasa el dispositivo a la otra persona.')+'</h1><p>'+t('As primeiras respostas estão ocultas. Agora é a vez da pessoa 2.|The first answers are hidden. Player 2 goes next.|Las primeras respuestas están ocultas. Turno de la persona 2.')+'</p><button class="cta" onclick="phase=2;render()">'+t('Começar|Start|Empezar')+' →</button></div>'
 else{let [a,b]=t(ends[i]).split(';')
-main.innerHTML='<div class="panel"><div class="row"><small>'+t('Pessoa|Player|Persona')+' 0'+phase+' / '+t(topics[Math.floor(i/3)])+'</small>'+(i+1)+' / 15</div><progress value="'+(i+1)+'" max="15"></progress><h1>'+t(qs[i])+'…</h1>'+[a,t('Um pouco dos dois|A mix of both|Un poco de ambos'),b].map((x,j)=>'<button class="choice" onclick="answers.push('+j+');render()"><small>0'+(j+1)+'</small>　'+x+'</button>').join('')+(i?'<button onclick="answers.pop();render()">← '+t('Voltar|Back|Volver')+'</button>':'')+'</div>'}
+main.innerHTML='<div class="panel"><div class="row"><small>'+t('Pessoa|Player|Persona')+' 0'+phase+' / '+t(topics[Math.floor(i/3)])+'</small>'+(i+1)+' / 15</div><progress value="'+(i+1)+'" max="15"></progress><h1>'+t(qs[i])+'</h1>'+shuffled(n,3).map((j,pos)=>'<button class="choice" onclick="answers.push('+j+');render()"><small>0'+(pos+1)+'</small>　'+[a,t(middle[i]),b][j]+'</button>').join('')+(i?'<button onclick="answers.pop();render()">← '+t('Voltar|Back|Volver')+'</button>':'')+'</div>'}
 }else{
 const data=[['Creator DNA','https://creator.madebypipa.com/?lang='+lang(),'O que postar primeiro? Descubra um nicho e saia com uma ideia de conteúdo.|What should you post first? Find a niche and a content idea.|¿Qué publicar primero? Encuentra un nicho y una idea de contenido.','#b9a3ff','14.99'],['NEXO','https://nexo.madebypipa.com/quiz?lang='+lang(),'Desafie seu raciocínio com 30 questões visuais.|Challenge your reasoning with 30 visual questions.|Desafía tu razonamiento con 30 preguntas visuales.','#83eaff','9.99'],['Love Match','https://nexo.madebypipa.com/made-by-pipa?lang='+lang()+'#love','Onde vocês combinam? Respondam em dupla e descubram cinco pontos de conversa.|Where do you click? Take turns and find five things to talk about.|¿En qué coinciden? Respondan por turnos y descubran cinco temas para conversar.','#ffa2c6','6.99']]
 main.innerHTML='<div class="hero"><div><small>'+ (love?t('Grátis ・ 2 pessoas ・ 1 aparelho|Free ・ 2 people ・ 1 device|Gratis ・ 2 personas ・ 1 dispositivo'):t('Estúdio digital / 03 experiências|Digital studio / 03 experiences|Estudio digital / 03 experiencias'))+'</small><h1>'+(love?'Love <em>Match</em>':t('O que faz de<br>você <em>você?</em>|What makes<br>you <em>you?</em>|¿Qué te hace<br>ser <em>tú?</em>'))+'</h1><p>'+(love?t('Como seria a noite perfeita para cada um? Respondam a 15 perguntas por pessoa. O resumo é grátis e o plano de encontros é opcional (US$ 6,99). As respostas ficam só nesta página e são apagadas ao recarregar.|Take turns answering 15 questions each. Free summary and optional date plan (US$6.99). Answers stay on this page and disappear on reload.|Respondan por turnos 15 preguntas cada uno. Resumen gratis y plan de citas opcional (US$ 6,99). Las respuestas se borran al recargar y no salen de esta página.'):t('Escolha um teste e veja seu resultado grátis. Só pague se quiser o relatório completo.|Choose a quiz and see your result for free. Pay only if you want the full report.|Elige un test y mira tu resultado gratis. Paga solo si quieres el informe completo.'))+'</p>'+(love?'<button class="cta" onclick="start()">'+t('Começar a dois|Play together|Empezar juntos')+' →</button>'+access():'<a class="cta" href="#apps">'+t('Explorar aplicativos|Explore apps|Explorar aplicaciones')+' ↓</a>')+'</div><canvas aria-hidden="true" width="1000" height="800"></canvas></div>'+(love?'':'<section id="apps">'+data.map(([name,url,desc,c,price],i)=>'<article style="--c:'+c+'"><div class="row"><small>0'+(i+1)+' / 03</small>↗</div>'+mark(i)+'<h2><a href="'+url+'">'+name+'</a></h2><p>'+t(desc)+'</p><b>'+(price?t('Teste grátis · PDF opcional|Free test · Optional PDF|Test gratis · PDF opcional')+' US$ '+price:t('Grátis · PDF incluído|Free · PDF included|Gratis · PDF incluido'))+'</b></article>').join('')+'</section>')
