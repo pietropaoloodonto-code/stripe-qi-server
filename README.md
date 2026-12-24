@@ -1,10 +1,14 @@
 # Nexo
 
-Teste recreativo em português com 12 questões autorais. Sem estimativa clínica de QI.
+Teste recreativo em português, inglês e espanhol com 30 questões autorais. Sem estimativa clínica de QI.
 
 ## Prévia
 
 Com Node 24, execute node build.js e abra Nexo.html. A prévia contém o gabarito e exibe a revisão gratuitamente. Nunca publique esse arquivo como versão paga.
+
+Use o seletor de idioma ou os parâmetros ?lang=pt, ?lang=en e ?lang=es. Os níveis básico, intermediário e avançado têm dez perguntas cada. A progressão é editorial e não foi calibrada clinicamente.
+
+Depois de concluir a tentativa, abra a revisão e escolha Relatório PDF. Digite o nome para habilitar o certificado de conclusão. O nome não é enviado ao servidor. Cada botão abre uma impressão independente em A4. Escolha Salvar como PDF. A data usa o horário local da tentativa.
 
 ## Servidor
 
@@ -14,3 +18,4 @@ Com Node 24, execute node build.js e abra Nexo.html. A prévia contém o gabarit
 4. Abra /, responda ao teste e valide a compra em sandbox. Verifique a entrega do evento e o desbloqueio na mesma sessão do navegador. Os testes locais simulam a criação de sessões e usam o verificador de assinatura do SDK.
 
 O navegador envia apenas índices de respostas para /attempt. O servidor devolve total e identificador e grava um cookie HttpOnly por tentativa. /create-checkout-session cobra US$ 9,99 uma vez. /results exige o cookie e a confirmação do pagamento. Guarde o link de retorno para rever o relatório no mesmo navegador. Tentativas expiram em sete dias e a limpeza é horária. Sem recuperação de conta ou revogação automática por reembolso. Antes de vender, revise privacidade, termos e atendimento.
+

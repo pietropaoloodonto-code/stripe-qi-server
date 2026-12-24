@@ -11,11 +11,10 @@ body{background:radial-gradient(ellipse at 85% 20%,#e6eaff,transparent 52%),#f7f
 header,footer,dialog,.panel>*:not(.sheet){display:none!important}main,.panel{margin:0;width:100%;max-width:none}
 .sheet{width:210mm;height:296mm;padding:15mm 16mm;margin:0;break-after:page;border-radius:0;position:relative;box-shadow:none;font-size:15px;line-height:1.35}
 .sheet:last-of-type{break-after:auto}.sheet h2{margin:18px 0 22px;font-size:32px}.sheet article{padding:14px 17px;margin:13px 0;break-inside:avoid}.sheet p{font-size:14px;margin:6px 0 0}.sheet .note{position:absolute;bottom:13mm;left:16mm;right:16mm;border-top:1px solid #ccd4eb;padding-top:10px}.mini{margin:6px 0}.mini svg{max-width:33px}.compare svg{max-width:22px}.sheet:first-of-type article{padding:22px;margin:22px 0}.score{padding:32px}.score b{font-size:54px}
-}</style>
-<header><strong><i></i>nexo</strong><button class="link" onclick="document.querySelector('dialog').showModal()">Como funciona?</button></header>
-<main id="main" tabindex="-1"></main><footer><span>© Nexo · Raciocínio e lógica</span><span>Atividade recreativa, sem validade clínica.</span></footer>
-<dialog><h2>Como funciona?</h2><p>Resolva 12 questões no seu ritmo. Escolha uma alternativa por vez. Você pode voltar antes de finalizar. Cada acerto vale um ponto.</p><p>O total é gratuito. Na versão online, a revisão em PDF é opcional e custa US$ 9,99. Este exercício não mede seu QI nem substitui uma avaliação profissional.</p><form method="dialog"><button>Entendi</button></form></dialog>
-<script>
+}select,input{font:inherit;color:#182343;background:white;border:1px solid #cdd5ed;border-radius:12px;padding:10px}select{font-size:15px}input{display:block;margin:12px 0 20px;width:100%}.actions{display:flex;flex-wrap:wrap;gap:12px}.actions button{font-size:16px}.diploma{display:none}.border{height:100%;border:2px solid #b99b56;outline:1px solid #d6c193;outline-offset:-9px;padding:52px;text-align:center;display:flex;align-items:center;justify-content:space-evenly;flex-direction:column;background:radial-gradient(ellipse at top,#e9edff,transparent 56%),#fffdf7}.seal{font:72px Georgia;color:#af893d}.border h2{font:48px/1.15 Georgia;letter-spacing:-2px;margin:0}.recipient{font:italic 36px/1.2 Georgia;color:#3348ab;overflow-wrap:anywhere;width:100%;padding:10px 0;border-bottom:1px solid #c8ab68}.border p{font-size:20px;line-height:1.5}.grade{font-size:34px;font-weight:bold}.disclaimer{font-size:13px;color:#535e72}
+@media(max-width:520px){header>div{display:flex;align-items:flex-end;flex-direction:column}header button.link{padding:4px}header{padding:10px 0}.hero h1{font-size:clamp(42px,12vw,54px)}}
+@media print{body.certOnly .sheet{display:none}body.certOnly .sheet.diploma{display:block;padding:11mm;break-after:auto}.sheet:not(.diploma):nth-last-of-type(2){break-after:auto}.sheet article{padding:12px 16px;margin:10px 0}.mini svg{max-width:30px}.sheet:first-of-type article{padding:17px;margin:18px 0}.border h2{font-size:46px}.border p{font-size:19px}}</style>
+<header></header><main id="main" tabindex="-1"></main><footer></footer><dialog></dialog><script>
 const questions=__QUESTIONS__;
 const offline=__OFFLINE__;
 const main=document.querySelector('main');
@@ -35,18 +34,18 @@ return '<svg viewBox="0 0 540 555" aria-hidden="true"><circle cx="270" cy="280" 
 }
 function tile(v){
 let shape={o:'<circle cx="32" cy="32" r="20" fill="#f67651"/>',d:'<path d="M32 6L58 32 32 58 6 32Z" fill="#7751d8"/>',t:'<path d="M32 7L58 54H6Z" fill="#087e74"/>',s:'<rect x="11" y="11" width="42" height="42" rx="6" fill="#364fea"/>'};
-let n=+v.slice(1),label=({o:'círculo',d:'losango',t:'triângulo',s:'quadrado'})[v]||v;
+let n=+v.slice(1),label=['o','d','t','s'].includes(v)?tr(v):v;
 let body=shape[v]||'<text x="32" y="43" font-size="32" text-anchor="middle" fill="#182343" font-weight="700">'+v+'</text>';
 if(v.startsWith('r')){
-label='Ponto a '+45*n+' graus no sentido horário a partir do topo';
+label=tr('clock')+' '+45*n;
 body='<circle cx="32" cy="32" r="23" fill="none" stroke="#acb7d5" stroke-width="2"/>'+Array.from({length:8},(_,i)=>'<circle cx="32" cy="9" transform="rotate('+45*i+' 32 32)" r="'+(n===i?8:3)+'" fill="'+(n===i?'#344bdf':'#969fb9')+'"/>').join('');
 }
 if(v.startsWith('g')){
-label='Casas marcadas '+[1,2,4,8].flatMap((b,i)=>n&b?[i+1]:[]).join(' e ')+', contando por linha';
+label=tr('cells')+' '+[1,2,4,8].flatMap((b,i)=>n&b?[i+1]:[]).join(', ');
 body=[1,2,4,8].map((b,i)=>'<rect x="'+(6+i%2*27)+'" y="'+(6+Math.floor(i/2)*27)+'" width="25" height="25" rx="4" fill="'+(n&b?'#344bdf':'#dce1f4')+'"/>').join('');
 }
 if(v.startsWith('b')){
-let val=n===5?'?':3*2**(n-1);label=n+' andares, valor '+val;
+let val=n===5?'?':3*2**(n-1);label=tr('floors')+' '+n+' = '+val;
 body=Array.from({length:n},(_,i)=>'<rect x="12" y="'+(34-8*i)+'" width="40" height="7" rx="2" fill="#344bdf"/>').join('')+'<text x="32" y="61" text-anchor="middle" font-size="19" fill="#16254a">'+val+'</text>';
 }
 return '<svg role="img" aria-label="'+label+'" viewBox="0 0 64 64">'+body+'</svg>'
@@ -55,28 +54,63 @@ function draw(v,choice=false){
 if(!v.startsWith('@'))return v;
 return v.slice(1).split('|').map(row=>'<span class="strip">'+(choice&&!/[0-9]/.test(row)?row.split(''):row.trim().split(' ')).map(tile).join('')+'</span>').join('')
 }
-function report(r){
-let groups=['Padrões','Números','Lógica'],tips=['Desenhe a próxima posição antes de olhar as opções. Confira se a regra explica todas as linhas.','Anote os intervalos entre os números. Se não forem constantes, separe os termos pares e ímpares.','Troque cada figura por uma letra e anote as relações. Teste a conclusão em todas as pistas.'];
-let counts=groups.map(a=>r.review.filter(x=>x.area===a&&x.correct).length);
-let weak=counts.indexOf(Math.min(...counts));
-let head=n=>'<div class="row cap"><strong>nexo</strong><small>RELATÓRIO DE RACIOCÍNIO · 0'+n+' / 05</small></div>';
-let foot='<div class="note">Desafio recreativo. O resultado descreve apenas esta tentativa e não equivale a uma medida de QI.</div>';
-let pages='<section class="sheet">'+head(1)+'<h2>Seu desempenho</h2><div class="score"><b>'+r.total+' / 12</b> '+Math.round(r.total/12*100)+'% de acertos</div>'+groups.map((g,i)=>'<article><div class="row"><b>'+g+'</b><b>'+counts[i]+' de 4</b></div><div class="meter"><div style="width:'+25*counts[i]+'%"></div></div>'+tips[i]+'</article>').join('')+'<h3>Próximo passo</h3><p>'+(r.total===12?'Você acertou todas. Crie uma variação de cada regra e peça a alguém que a descubra.':counts.every(n=>n===counts[0])?'Seu desempenho foi igual nas três áreas. Refaça uma questão de cada grupo sem consultar as opções.':'Comece por '+groups[weak].toLowerCase()+'. Refaça as questões que errou nessa área e explique a regra em voz alta.')+'</p>'+foot+'</section>';
-for(let page=0;page<4;page++){
-pages+='<section class="sheet">'+head(page+2)+'<h2>Revisão comentada</h2>';
-for(let i=page*3;i<page*3+3;i++){
-let x=r.review[i],q=questions[i];
-pages+='<article><small>'+String(i+1).padStart(2,'0')+' · '+x.area+' · '+(x.correct?'Acertou':'Revisar')+'</small><br><b>'+q[1]+'</b><div class="mini">'+draw(q[2])+'</div><div class="compare">Sua escolha '+draw(q[3][x.chosen],true)+' <span>Correta</span> '+draw(q[3][x.key],true)+'</div><p>'+x.why+'</p></article>'
+const strings={
+help:'Como funciona?~How it works~Cómo funciona',
+info:'São 30 questões em três níveis, sem limite de tempo. Cada acerto vale um ponto. Você pode voltar e trocar de idioma sem perder suas respostas.~Answer 30 questions across three levels at your own pace. Each correct answer earns one point. You can go back or change languages without losing answers.~Responde 30 preguntas en tres niveles a tu ritmo. Cada acierto vale un punto. Puedes volver o cambiar de idioma sin perder tus respuestas.',
+free:'A pontuação é gratuita. A versão online oferece relatório e certificado por US$ 9,99. Na prévia, ambos são gratuitos.~Your score is free. The online report and certificate cost US$9.99. Both are free in this preview mode.~La puntuación es gratuita. El informe y el certificado en línea cuestan US$ 9,99. Ambos son gratuitos en la vista previa.',
+note:'Atividade recreativa. Não mede QI nem tem validade clínica ou acadêmica.~Recreational activity. This is not an IQ measurement or a clinical or academic assessment.~Actividad recreativa. No mide el CI ni tiene validez clínica o académica.',
+brand:'Desafio de raciocínio~Reasoning challenge~Desafío de razonamiento',
+hero:'Como você<br>conecta os<br><em>pontos?</em>~How do you<br>connect the<br><em>dots?</em>~¿Cómo<br>conectas los<br><em>puntos?</em>',
+intro:'Resolva 30 desafios visuais, de sequências simples a matrizes com várias regras.~Solve 30 visual puzzles, from simple sequences to grids with multiple rules.~Resuelve 30 desafíos visuales, desde secuencias simples hasta matrices con varias reglas.',
+start:'Começar grátis~Start for free~Empezar gratis',meta:'3 níveis · Sem cronômetro · Sem cadastro~3 levels · No timer · No sign-up~3 niveles · Sin cronómetro · Sin registro',
+a0:'Padrões~Patterns~Patrones',a1:'Números~Numbers~Números',a2:'Lógica~Logic~Lógica',
+l0:'Básico~Basic~Básico',l1:'Intermediário~Intermediate~Intermedio',l2:'Avançado~Advanced~Avanzado',
+d0:'Observe formas, posições e rotações.~Spot shapes, positions and rotations.~Observa formas, posiciones y giros.',
+d1:'Compare intervalos e combine operações.~Compare gaps and combine operations.~Compara intervalos y combina operaciones.',
+d2:'Cruze pistas e descubra regras simultâneas.~Combine clues and track multiple rules.~Cruza pistas y descubre reglas simultáneas.',
+next:'Próxima~Next~Siguiente',back:'Voltar~Back~Volver',finish:'Ver resultado~See results~Ver resultado',
+result:'Seu resultado~Your result~Tu resultado',rate:'de acertos~correct~de aciertos',top:'Seu desempenho~Your performance~Tu rendimiento',
+tip0:'Desenhe a transformação entre duas peças e teste a regra na próxima linha.~Sketch the change between two tiles and test the rule on the next row.~Dibuja el cambio entre dos fichas y prueba la regla en la fila siguiente.',
+tip1:'Compare diferenças e razões. Tente separar posições pares e ímpares.~Compare differences and ratios. Try separating odd and even positions.~Compara diferencias y proporciones. Separa posiciones pares e impares.',
+tip2:'Substitua cada figura por uma letra e confira o resultado em todas as pistas.~Replace shapes with letters and check your answer against every clue.~Sustituye cada figura por una letra y verifica el resultado con todas las pistas.',
+review:'Revisão comentada~Answer review~Revisión explicada',right:'Acertou~Correct~Acierto',wrong:'Revisar~Review~Repasar',
+choice:'Sua escolha~Your choice~Tu elección',key:'Correta~Answer~Correcta',report:'Relatório~Report~Informe',
+name:'Nome no certificado~Name on certificate~Nombre en el certificado',local:'O nome fica apenas nesta página. Para gerar os arquivos, escolha Salvar como PDF e papel A4.~Your name stays on this page. Choose Save as PDF and A4 paper to export each file.~Tu nombre se queda en esta página. Elige Guardar como PDF y papel A4 para exportar cada archivo.',
+cert:'Certificado de conclusão~Certificate of completion~Certificado de finalización',certbtn:'Certificado em PDF~Certificate PDF~Certificado en PDF',
+done:'concluiu o desafio de raciocínio Nexo com 30 questões em três níveis de dificuldade.~completed the Nexo reasoning challenge with 30 questions across three difficulty levels.~completó el desafío de razonamiento Nexo con 30 preguntas en tres niveles de dificultad.',
+home:'Voltar ao início~Back to home~Volver al inicio',pay:'Desbloquear por US$ 9,99~Unlock for US$9.99~Desbloquear por US$ 9,99',
+offer:'Relatório com 30 explicações e certificado personalizado. Acesso por sete dias neste navegador a partir da tentativa.~Get 30 explanations and a personalized certificate. Access lasts seven days from your attempt in this browser.~Informe con 30 explicaciones y certificado personalizado. Acceso durante siete días desde tu intento en este navegador.',
+error:'Não foi possível concluir. Tente novamente.~Could not complete this step. Please try again.~No se pudo completar. Inténtalo otra vez.',
+wait:'Confirmando pagamento…~Confirming payment…~Confirmando el pago…',retry:'Verificar novamente~Check again~Volver a comprobar',resume:'Retomar pagamento~Resume checkout~Retomar pago',
+o:'círculo~circle~círculo',s:'quadrado~square~cuadrado',t:'triângulo~triangle~triángulo',d:'losango~diamond~rombo',
+clock:'Graus no sentido horário desde o topo~Degrees clockwise from the top~Grados en sentido horario desde arriba',
+cells:'Casas marcadas por linha~Marked cells in row order~Casillas marcadas por fila',floors:'Andares~Floors~Pisos',
+levels:'Acertos por nível~Correct answers by level~Aciertos por nivel'
+};
+const languages=['pt-BR','en-US','es-ES'];
+let lang=Math.max(0,['pt','en','es'].indexOf(new URLSearchParams(location.search).get('lang')));
+const tr=k=>strings[k].split('~')[lang];
+let view='home',current=null,person='';
+function chromeUI(){
+ document.documentElement.lang=languages[lang];
+ document.title='Nexo · '+tr('brand');
+ document.querySelector('header').innerHTML='<strong><i></i>nexo</strong><div><select aria-label="Idioma / Language" onchange="switchTo(+this.value)">'+['Português','English','Español'].map((x,i)=>'<option value="'+i+'" '+(i===lang?'selected':'')+'>'+x+'</option>').join('')+'</select>'+btn(tr('help'),'helpDialog()','link')+'</div>';
+ document.querySelector('footer').innerHTML='<b>© Nexo</b><span>'+tr('note')+'</span>';
+ document.querySelector('dialog').innerHTML='<h2>'+tr('help')+'</h2><p>'+tr('info')+'</p><p>'+tr('free')+'</p><form method="dialog"><button>OK</button></form>';
 }
-pages+=foot+'</section>'
+function helpDialog(){document.querySelector('dialog').showModal()}
+function switchTo(i){
+ lang=i;chromeUI();
+ if(view==='quiz')render();else if(view==='score')show(current);else if(view==='home')home();else if(view==='cancel')cancelled();else if(view==='waiting')waiting();else retry();
 }
-return pages
+function home(){
+ view='home';person='';current=null;
+ main.innerHTML='<section class="hero"><div><small>'+tr('brand').toUpperCase()+'</small><h1>'+tr('hero')+'</h1><p>'+tr('intro')+'</p>'+btn(tr('start')+' &nbsp; →','start()')+'<div class="meta">'+tr('meta')+'</div></div>'+art()+'</section><div class="features">'+[0,1,2].map(i=>'<article><small>'+(1+i*10)+' – '+(10+i*10)+'</small><b>'+tr('l'+i)+'</b><p>'+tr('d'+i)+'</p></article>').join('')+'</div>'
 }
-function home(){main.innerHTML='<section class="hero"><div><small>TESTE DE RACIOCÍNIO</small><h1>Como você<br>conecta os<br><em>pontos?</em></h1><p>Encontre padrões, decifre sequências e teste sua lógica em 12 desafios curtos.</p>'+btn('Começar grátis &nbsp; →','start()')+'<div class="meta">Cerca de 5 minutos &nbsp; · &nbsp; Sem cadastro</div></div>'+art()+'</section><div class="features"><article><small>01 / PADRÕES</small><b>Percepção visual</b><p>Identifique rotações e formas.</p></article><article><small>02 / NÚMEROS</small><b>Sequências numéricas</b><p>Descubra a regra entre os termos.</p></article><article><small>03 / LÓGICA</small><b>Dedução</b><p>Combine pistas para chegar à resposta.</p></article></div>'}
 function start(){step=0;answers=[];render()}
 function render(){
-let [area,title,prompt,options]=questions[step];
-main.innerHTML='<section class="panel"><div class="row"><small>'+area.toUpperCase()+'</small><b>'+(step+1)+' / 12</b></div><progress value="'+(step+1)+'" max="12"></progress><h2>'+title+'</h2><div class="prompt '+(area==='Lógica'?'':'big')+'">'+draw(prompt)+'</div><div class="options '+(area==='Padrões'?'big':'')+'">'+options.map((v,i)=>btn(draw(v,true),'choose('+i+')',answers[step]===i?'selected':'').replace('<button','<button aria-pressed="'+(answers[step]===i)+'" data-letter="'+'ABCD'[i]+'"')).join('')+'</div><div class="row">'+btn('← Voltar','back()','link')+btn(step===11?'Ver resultado':'Próxima →','next()')+'</div><div role="alert"></div></section>';
+view='quiz';let [category,titles,prompt,options]=questions[step],title=titles[lang],area=tr('l'+Math.floor(step/10))+' · '+tr('a'+category);
+main.innerHTML='<section class="panel"><div class="row"><small>'+area.toUpperCase()+'</small><b>'+(step+1)+' / 30</b></div><progress value="'+(step+1)+'" max="30"></progress><h2>'+title+'</h2><div class="prompt '+(category===2?'':'big')+'">'+draw(prompt)+'</div><div class="options '+(category===0?'big':'')+'">'+options.map((v,i)=>btn(draw(v,true),'choose('+i+')',answers[step]===i?'selected':'').replace('<button','<button aria-pressed="'+(answers[step]===i)+'" data-letter="'+'ABCD'[i]+'"')).join('')+'</div><div class="row">'+btn('← '+tr('back'),'back()','link')+btn(step===29?tr('finish'):tr('next')+' →','next()')+'</div><div role="alert"></div></section>';
 
 main.querySelectorAll('button')[5].disabled=answers[step]===undefined||busy;
 }
@@ -88,20 +122,62 @@ if(!r.ok)throw Error();return r.json()
 }
 async function next(){
 if(busy||answers[step]===undefined)return;
-if(step<11){step++;render();main.focus();return}
+if(step<29){step++;render();main.focus();return}
 busy=true;render();
-try{let r=offline?offline(answers):await api('/attempt','POST',{answers});show(r)}catch{main.querySelector('[role=alert]').textContent='Não foi possível enviar. Tente novamente.';main.querySelectorAll('button')[5].disabled=false}finally{busy=false}
+try{let r=offline?offline(answers):await api('/attempt','POST',{answers});show(r)}catch{main.querySelector('[role=alert]').textContent=tr('error');main.querySelectorAll('button')[5].disabled=false}finally{busy=false}
+}
+function report(r){
+ const head=n=>'<div class="row cap"><strong>nexo</strong><small>'+tr('report')+' · '+n+' / 11</small></div>';
+ const foot='<div class="note">'+tr('note')+'</div>';
+ let pages='<section class="sheet">'+head(1)+'<h2>'+tr('top')+'</h2><div class="score"><b>'+r.total+' / 30</b> '+Math.round(r.total/30*100)+'% '+tr('rate')+'</div>';
+ for(let i=0;i<3;i++){
+ const count=r.review.filter(x=>x.correct&&x.area===i).length;
+ pages+='<article><div class="row"><b>'+tr('a'+i)+'</b><b>'+count+' / 10</b></div><div class="meter"><div style="width:'+10*count+'%"></div></div>'+tr('tip'+i)+'</article>'
+ }
+ pages+='<h3>'+tr('levels')+'</h3><div class="row">'+[0,1,2].map(i=>'<div>'+tr('l'+i)+'<br><b>'+r.review.slice(i*10,i*10+10).filter(x=>x.correct).length+' / 10</b></div>').join('')+'</div>'+foot+'</section>';
+ for(let page=0;page<10;page++){
+ pages+='<section class="sheet">'+head(page+2)+'<h2>'+tr('review')+'</h2>';
+ for(let i=page*3;i<page*3+3;i++){
+ let x=r.review[i],q=questions[i];
+ pages+='<article><small>'+(i+1)+' · '+tr('a'+x.area)+' · '+tr(x.correct?'right':'wrong')+'</small><br><b>'+q[1][lang]+'</b><div class="mini">'+draw(q[2])+'</div><div class="compare">'+tr('choice')+' '+draw(q[3][x.chosen],true)+' <span>'+tr('key')+'</span> '+draw(q[3][x.key],true)+'</div><p>'+x.why[lang]+'</p></article>'
+ }
+ pages+=foot+'</section>'
+ }
+ return pages
+}
+function certificate(r){
+ return '<section class="sheet diploma"><div class="border"><strong><i></i>nexo</strong><div class="seal">✦</div><h2>'+tr('cert')+'</h2><div class="recipient"></div><p>'+tr('done')+'</p><div class="grade">'+r.total+' / 30</div><small>'+new Date(r.date).toLocaleDateString(languages[lang],{dateStyle:'long'})+'</small><div class="disclaimer">'+tr('note')+'</div></div></section>'
+}
+function rename(value){
+ person=value;
+ document.querySelector('.recipient').textContent=value.trim();
+ document.querySelector('#certButton').disabled=!value.trim()
+}
+function printDoc(isCert){
+ if(isCert&&!person.trim())return;
+ document.body.classList.toggle('certOnly',isCert);
+ document.title='Nexo - '+tr(isCert?'cert':'report');
+ window.print()
 }
 function show(r){
-if(r.id)attempt=r.id;
-main.innerHTML='<section class="panel"><small>SEU RESULTADO</small><h1>'+r.total+' <em>de 12</em></h1><p>Você acertou '+Math.round(r.total/12*100)+'% das questões deste desafio.</p>'+(r.review?btn('Imprimir ou salvar PDF ↓','window.print()')+'<div class="meta">Escolha “Salvar como PDF” na janela de impressão. Use papel A4.</div>'+report(r):'<p>Veja as 12 respostas explicadas em um relatório em PDF com gráficos por área. Acesso por 7 dias neste navegador a partir da tentativa.</p>'+btn('Desbloquear por US$ 9,99','pay()'))+'<div id="status" role="status"></div><br>'+btn('Voltar ao início','home()','link')+'</section>';main.focus()
+ current=r;view='score';
+ if(r.id)attempt=r.id;
+ main.innerHTML='<section class="panel"><small>'+tr('result')+'</small><h1>'+r.total+' <em>/ 30</em></h1><p>'+Math.round(r.total/30*100)+'% '+tr('rate')+'</p>'+(r.review?'<article><label for="person">'+tr('name')+'</label><input id="person" autocomplete="off" maxlength="64" oninput="rename(this.value)"><div class="actions">'+btn(tr('report')+' PDF ↓','printDoc(false)')+'<button id="certButton" onclick="printDoc(true)">'+tr('certbtn')+' ↓</button></div><div class="meta">'+tr('local')+'</div></article>'+report(r)+certificate(r):'<p>'+tr('offer')+'</p>'+btn(tr('pay'),'pay()'))+'<div id="status" role="status"></div><br>'+btn(tr('home'),'home()','link')+'</section>';
+ if(r.review){document.querySelector('#person').value=person;rename(person)}
+ main.focus()
 }
-async function pay(){try{location.assign((await api('/create-checkout-session','POST',{})).url)}catch{document.querySelector('#status').textContent='Pagamento indisponível. Tente novamente.'}}
+async function pay(){
+ try{location.assign((await api('/create-checkout-session','POST',{lang:['pt','en','es'][lang]})).url)}
+ catch{document.querySelector('#status').textContent=tr('error')}
+}
+function waiting(){view='waiting';main.innerHTML='<section class="panel"><h2>'+tr('wait')+'</h2></section>'}
+function retry(){view='retry';main.innerHTML='<section class="panel"><h2>'+tr('error')+'</h2>'+btn(tr('retry'),'check()')+'</section>'}
 async function check(n=0){
-main.innerHTML='<section class="panel"><h2>Confirmando pagamento…</h2></section>';
-try{let r=await api('/results');if(r.result)return show(r.result);
-if(n<12)return setTimeout(()=>check(n+1),2500)}catch{}
-main.innerHTML='<section class="panel"><h2>Resultado ainda indisponível</h2><p>Use o mesmo navegador da compra e aguarde a confirmação.</p>'+btn('Verificar novamente','check()')+'</section>'
+ waiting();
+ try{let r=await api('/results');if(r.result)return show(r.result);
+ if(n<12)return setTimeout(()=>check(n+1),2500)}catch{}
+ retry()
 }
-if(!offline&&location.search.includes('checkout=returned'))check();else if(!offline&&location.search.includes('checkout=cancelled')){home();main.querySelector('.meta').innerHTML=btn('Retomar pagamento','pay()')+'<div id="status"></div>'}else home();
-</script></html>
+function cancelled(){home();view='cancel';main.querySelector('.meta').innerHTML=btn(tr('resume'),'pay()')+'<div id="status"></div>'}
+chromeUI();
+if(!offline&&location.search.includes('checkout=returned'))check();else if(!offline&&location.search.includes('checkout=cancelled'))cancelled();else home();</script></html>

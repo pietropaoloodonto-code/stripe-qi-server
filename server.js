@@ -98,19 +98,21 @@ function createApp(env, client) {
     next();
   }
 
-  app.post('/create-checkout-session', limit(10), authorize, async (req, res) => {
+  app.post('/create-checkout-session', limit(10), authorize, express.json({limit:'1kb'}), async (req, res) => {
     const o = res.locals.order;
     if (o.paid || Date.now() - o.created >= day) return res.sendStatus(409);
+    const lang=['en','es','pt'].includes(req.body?.lang)?req.body.lang:'pt';
+    const product={pt:'Nexo • Relatório e certificado',en:'Nexo • Report and certificate',es:'Nexo • Informe y certificado'};
     let session;
     try {
       session = o.session ? await stripe.checkout.sessions.retrieve(o.session) :
         await stripe.checkout.sessions.create({
-          mode: 'payment', payment_method_types: ['card'], client_reference_id: o.id,
+          locale:lang==='pt'?'pt-BR':lang, mode: 'payment', payment_method_types: ['card'], client_reference_id: o.id,
           line_items: [{ quantity: 1, price_data: {
-            currency: 'usd', unit_amount: price, product_data: { name: 'Teste de QI Profissional' }
+            currency: 'usd', unit_amount: price, product_data: { name: product[lang] }
           } }],
-          success_url: origin + '/quiz?checkout=returned&id=' + o.id,
-          cancel_url: origin + '/quiz?checkout=cancelled&id=' + o.id
+          success_url: origin + '/quiz?checkout=returned&id=' + o.id + '&lang=' + lang,
+          cancel_url: origin + '/quiz?checkout=cancelled&id=' + o.id + '&lang=' + lang
         }, { idempotencyKey: o.id });
     } catch {
       return res.sendStatus(502);
