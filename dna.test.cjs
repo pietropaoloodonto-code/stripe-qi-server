@@ -85,3 +85,11 @@ test('production fixture isolates sandbox and old tabs without sending requests 
  assert.equal((await post('/report',{...data,id:'cs_test_abcdefghijklmnop'},cookie)).status,403);
  assert.equal((await post('/report',{...data,id:s.id},cookie)).status,200);
 })
+test('sandbox sender cannot be used for live sales or send to other buyers',async()=>{
+ const env={CREATOR_FROM:'onboarding@resend.dev',CREATOR_TEST_TO:'owner@example.com',CREATOR_DOMAIN:'dna.example',CREATOR_DB:'test.sqlite',RESEND_API_KEY:'re_mock',CREATOR_LIVE:'1',CREATOR_STRIPE_LIVE_KEY:'rk_live_fixture',CREATOR_WEBHOOK_LIVE:'whsec_example'};
+ assert.throws(()=>create(env),/Incomplete production/);
+ const sent=[];const store=require('./recover.cjs')(':memory:','test','https://dna.example',env,async(u,o)=>{sent.push(JSON.parse(o.body));return {ok:true}});
+ for(const email of ['other@example.com','owner@example.com']){
+ const s={id:'cs_test_'+email,metadata:{attempt:'example'},customer_details:{email}};store.save(s,Array(36).fill(1));store.paid(s);await store.request(email,'pt')}
+ assert.equal(sent.length,1);assert.deepEqual(sent[0].to,[env.CREATOR_TEST_TO]);assert(sent[0].html.includes(sent[0].text.split('\n\n')[1]));
+})

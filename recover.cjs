@@ -14,13 +14,14 @@ function storage(path,mode,origin,env,send=fetch){
  return !!run('UPDATE orders SET email=?, expires=? WHERE sid=? AND binding=? AND email IS NULL AND expires>?',emailId(email),Date.now()+30*day,s.id,s.metadata.attempt,Date.now()).changes},
  allowed(sid,token,a){return !!get('SELECT 1 FROM access JOIN orders USING(sid) WHERE token=? AND sid=? AND answers=? AND access.expires>? AND orders.expires>? AND email IS NOT NULL',digest(mode+token),sid,a.join(''),Date.now(),Date.now())},
  async request(raw,lang){
- const email=address(raw);if(!email)return;
+ const email=address(raw);if(!email||(/@resend\.dev$/i.test(env.CREATOR_FROM)&&email!==address(env.CREATOR_TEST_TO)))return;
  const who=emailId(email),now=Date.now();
  if(!get('SELECT 1 FROM orders WHERE email=? AND expires>?',who,now)||get('SELECT 1 FROM links WHERE email=? AND expires>?',who,now+14*60000))return;
  const t=random();run('INSERT INTO links VALUES(?,?,?)',digest(t),who,now+900000);
  const url=origin+'/?lang='+lang+'#recover='+t;
  const [subject,text]=({pt:['Recuperar relatório','Abra o link em até 15 minutos e confirme o acesso. O link só funciona uma vez. Se não fez o pedido, ignore esta mensagem.'],en:['Recover your report','Open the link within 15 minutes and confirm access. This link works once. Ignore this email if you did not request it.'],es:['Recuperar informe','Abre el enlace en 15 minutos y confirma el acceso. El enlace solo funciona una vez. Si no lo solicitaste, ignora este mensaje.']})[lang];
- try{const r=await send('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(8000),headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:'Creator DNA <'+env.CREATOR_FROM+'>',to:[email],subject:'Creator DNA • '+subject,text:text+'\n\n'+url})});if(!r.ok)throw Error()}catch{run('DELETE FROM links WHERE token=?',digest(t));console.warn('Recovery delivery failed')}
+ const html='<div style="max-width:520px;margin:auto;font-family:Arial,sans-serif;padding:30px;border:1px solid #e1dcf0;border-radius:20px;color:#231936"><b style="color:#7241bd">CREATOR DNA</b><h1 style="font-size:26px">'+subject+'</h1><p style="line-height:1.6">'+text+'</p><p style="margin:30px 0"><a style="background:#5829a9;color:white;border-radius:10px;padding:14px 20px;text-decoration:none" href="'+url+'">'+subject+' →</a></p></div>';
+ try{const r=await send('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(8000),headers:{Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({from:'Creator DNA <'+env.CREATOR_FROM+'>',to:[email],html,subject:'Creator DNA • '+subject,text:text+'\n\n'+url})});if(!r.ok)throw Error()}catch{run('DELETE FROM links WHERE token=?',digest(t));console.warn('Recovery delivery failed')}
  },
  redeem(t,owner){
  if(typeof t!=='string'||!/^[0-9a-f]{64}$/.test(t))return [];

@@ -4,7 +4,8 @@ const hash=s=>createHash('sha256').update(s).digest('hex');
 function create(env,client,send){
 const live=env.CREATOR_LIVE==='1',mode=live?'live':'test';
 const key=live?env.CREATOR_STRIPE_LIVE_KEY:env.CREATOR_STRIPE_TEST_KEY,wh=live?env.CREATOR_WEBHOOK_LIVE:env.CREATOR_WEBHOOK_SECRET,domain=env.CREATOR_DOMAIN||env.RAILWAY_PUBLIC_DOMAIN;
-const mail=!!(env.CREATOR_DB&&env.RESEND_API_KEY?.startsWith('re_')&&/^[\w.+-]+@[\w.-]+\.[a-z]+$/i.test(env.CREATOR_FROM||''));
+const demoSender=/@resend\.dev$/i.test(env.CREATOR_FROM||'');
+const mail=!!((!demoSender||(!live&&env.CREATOR_TEST_TO?.includes('@')))&&env.CREATOR_DB&&env.RESEND_API_KEY?.startsWith('re_')&&/^[\w.+-]+@[\w.-]+\.[a-z]+$/i.test(env.CREATOR_FROM||''));
 if(key&&!(live?/^rk_live_[a-zA-Z0-9]+$/:/^sk_test_[a-zA-Z0-9]+$/).test(key))throw Error('Wrong key mode');
 if(live&&(!mail||!key||!wh||wh===env.CREATOR_WEBHOOK_SECRET||!domain||env.CREATOR_DB===':memory:'))throw Error('Incomplete production configuration');
 const stripe=key&&(client||new Stripe(key,{timeout:10000,maxNetworkRetries:1})),ready=!!(stripe&&/^whsec_\w+$/.test(wh||'')&&/^[a-z0-9.-]+$/.test(domain||''));
@@ -12,7 +13,7 @@ const origin='https://'+domain,app=express(),verified=new Map();
 const db=mail?require('./recover.cjs')(env.CREATOR_DB,mode,origin,env,send):null;
 app.disable('x-powered-by');app.set('trust proxy',1);
 app.use((req,res,next)=>{res.set({'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"});next()});
-app.get('/healthz',(req,res)=>res.json({app:'creator-dna',mode,ready,recovery:mail}));
+app.get('/healthz',(req,res)=>res.json({app:'creator-dna',mode,ready,recovery:mail,sender:mail?(demoSender?'sandbox':'custom'):'off'}));
 app.get('/',(req,res)=>res.type('html').send(require('./locale.cjs').local(['en','es'].includes(req.query.lang)?req.query.lang:'pt',live,mail)));
 const valid=s=>s?.object==='checkout.session'&&s.livemode===live&&s.id?.startsWith('cs_'+mode+'_')&&s.mode==='payment'&&s.payment_status==='paid'&&s.currency==='usd'&&s.amount_total===1499&&s.amount_subtotal===1499&&s.metadata?.app==='creator_dna_v1'&&/^[0-9a-f]{64}$/.test(s.metadata.attempt);
 if(!live&&env.CREATOR_WEBHOOK_LIVE&&env.CREATOR_WEBHOOK_LIVE!==wh)app.post('/webhook/live',express.raw({type:'application/json',inflate:false}),(req,res)=>{
