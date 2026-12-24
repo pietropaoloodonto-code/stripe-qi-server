@@ -13,6 +13,8 @@ test('checkout and signed payment gate', async t => {
   const session = { id: 'cs_test', status: 'open', url: 'https://checkout.stripe.com/example' };
   stripe.checkout.sessions.create = async (params, opts) => {
     id = params.client_reference_id;
+    assert.deepEqual(params.allowed_payment_method_types,['card']);
+    assert.equal(params.payment_method_types,undefined);
     const spanish=session.id==='cs_test_browser';
     assert.equal(params.locale,spanish?'es':'pt-BR');
     assert.ok(params.success_url.endsWith(spanish?'lang=es':'lang=pt'));

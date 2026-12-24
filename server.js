@@ -120,7 +120,7 @@ function createApp(env, client) {
     try {
       session = o.session ? await stripe.checkout.sessions.retrieve(o.session) :
         await stripe.checkout.sessions.create({
-          locale:lang==='pt'?'pt-BR':lang, mode: 'payment', payment_method_types: ['card'], client_reference_id: o.id,
+          locale:lang==='pt'?'pt-BR':lang, mode: 'payment', allowed_payment_method_types: ['card'], client_reference_id: o.id,
           line_items: [{ quantity: 1, price_data: {
             currency: 'usd', unit_amount: price, product_data: { name: product[lang] }
           } }],
