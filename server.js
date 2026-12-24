@@ -139,6 +139,8 @@ function createApp(env, client) {
     db.prepare('SELECT 1 FROM orders LIMIT 1').get();
     res.json({status:'ok',stripeMode:live?'live':enabled?'test':'disabled'});
   });
+  app.get('/made-by-pipa',(req,res)=>res.sendFile(require('node:path').join(__dirname,'pipa.html')));
+  app.get('/love',(req,res)=>res.redirect('/made-by-pipa#love'));
   app.get(['/', '/quiz'], (req,res)=>res.send(html));
   app.post('/attempt', limit(15), express.json({limit:'2kb'}), (req,res)=>{
     if(req.get('origin')!==appOrigin(req)) return res.sendStatus(403);
