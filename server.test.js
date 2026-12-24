@@ -53,4 +53,39 @@ test('checkout and signed payment gate', async t => {
   assert.equal((await checkout()).status, 409);
   assert.equal((await call('/results', other)).status, 202);
   assert.deepEqual(await (await result()).json(), { result: { score: 93 } });
+
+  session.id='cs_test_browser';
+  const url='http://127.0.0.1:'+server.address().port;
+  const headers={origin:env.APP_ORIGIN,'content-type':'application/json'};
+  const html=await (await fetch(url)).text();
+  assert.ok(!html.includes('losango, losango'));
+  const answers=require('./quiz').items.map(item=>item[4]);
+  const response=await fetch(url+'/attempt',{method:'POST',headers,body:JSON.stringify({answers})});
+  const payload=await response.json();
+  assert.equal(payload.total,12);
+  assert.equal(payload.review,undefined);
+  assert.match(response.headers.get('set-cookie'),/HttpOnly; Secure; SameSite=Lax/);
+  headers.cookie=response.headers.get('set-cookie').split(';')[0];
+  headers['x-attempt']=payload.id;
+  const get=()=>fetch(url+'/results?checkout=returned',{headers});
+  assert.equal((await get()).status,202);
+  assert.equal((await fetch(url+'/create-checkout-session',{method:'POST',headers})).status,200);
+  assert.equal(id,payload.id);
+  assert.equal((await send()).status,200);
+  assert.equal((await (await get()).json()).result.review.length,12);
+  delete headers.cookie;
+  assert.equal((await get()).status,401);
+});
+
+test('offline quiz navigation and scoring',async()=>{
+  const vm=require('node:vm');
+  const main={focus(){},querySelectorAll:()=>Array(6).fill({focus(){}})};
+  const ctx=vm.createContext({document:{querySelector:()=>main},location:{search:''},URLSearchParams});
+  const run=code=>vm.runInContext(code,ctx);
+  run(require('./build')(true).split('<script>')[1].split('</script>')[0]);
+  run('start();choose(1);next();back()');
+  assert.equal(run('step'),0);
+  for(const q of require('./quiz').items)await run('choose('+q[4]+');next()');
+  assert.match(main.innerHTML,/12 <em>de 12/);
+  assert.match(main.innerHTML,/Revisão comentada/);
 });

@@ -1,22 +1,16 @@
-# Paid quiz backend
+# Nexo
 
-Node 24+, Express, Stripe Checkout, SQLite. One card payment of USD 9.99 unlocks one server-generated result. This repo does not include the quiz scorer or frontend.
+Teste recreativo em português com 12 questões autorais. Sem estimativa clínica de QI.
 
-## Setup
+## Prévia
 
-1. Run `npm ci` and `npm test`. Copy .env.example to .env for local development. Use managed secrets in production.
-2. Set STRIPE_SECRET_KEY to a Stripe sandbox secret key. Generate QUIZ_SERVICE_KEY with `node -p "require('node:crypto').randomBytes(32).toString('base64url')"` and share only with the trusted scoring server. Set APP_ORIGIN to the HTTPS frontend origin without a trailing slash.
-3. Run `stripe listen --events checkout.session.completed --forward-to localhost:3000/webhook` and set STRIPE_WEBHOOK_SECRET to the listener's signing secret. Run `npm start`.
-4. For deployment register the public HTTPS /webhook endpoint for checkout.session.completed and use its own signing secret. Match the Stripe account and mode. Confirm the full flow in sandbox before switching to live keys. See [Stripe fulfillment](https://docs.stripe.com/checkout/fulfillment) and [signature verification](https://docs.stripe.com/webhooks/signature).
-5. Use one server process with a persistent private DB_PATH outside the public web root. Protect the database and backups as sensitive plaintext. Use TLS and disable request body and Authorization logging. Restrict /orders to your scoring service at the network edge. Rate limits are per process and socket IP. Behind a proxy enforce client limits at the edge and configure Express trust proxy for your specific trusted hops before serving traffic.
+Com Node 24, execute node build.js e abra Nexo.html. A prévia contém o gabarito e exibe a revisão gratuitamente. Nunca publique esse arquivo como versão paga.
 
-## Integration
+## Servidor
 
-Use a same-origin server adapter for the browser. Keep the order token in a server-side session identified by a Secure, HttpOnly, SameSite=Lax cookie. Protect state-changing browser routes against CSRF. Never put tokens in URLs. The adapter and scoring service are external dependencies.
+1. Use Node 24, npm ci e npm test. Copie .env.example para .env no desenvolvimento. Use segredos gerenciados na hospedagem.
+2. Configure APP_ORIGIN com a origem HTTPS sem barra final, DB_PATH em disco privado persistente e QUIZ_SERVICE_KEY com 32 bytes aleatórios em base64url para a API privada /orders. Gere com node -p "require('node:crypto').randomBytes(32).toString('base64url')". Restrinja /orders na borda. A interface usa /attempt e dispensa um serviço externo de correção.
+3. Configure STRIPE_SECRET_KEY com a chave de teste. No ambiente de testes do Stripe, registre https://SEU-DOMINIO/webhook para checkout.session.completed e salve o segredo da assinatura em STRIPE_WEBHOOK_SECRET. Execute npm start. Use uma única instância com HTTPS e limite requisições por cliente no proxy. Não sirva a pasta do repositório como conteúdo estático.
+4. Abra /, responda ao teste e valide a compra em sandbox. Verifique a entrega do evento e o desbloqueio na mesma sessão do navegador. Os testes locais simulam a criação de sessões e usam o verificador de assinatura do SDK.
 
-1. Score answers on the trusted server. Call `POST /orders` with `Authorization: Bearer <QUIZ_SERVICE_KEY>`, Content-Type application/json and e.g. `{"result":{"score":93}}`. Store the returned token with that quiz attempt. Only its SHA-256 digest is persisted here. Reuse that order on retries. Never accept a browser-supplied score or expose the result in frontend assets.
-2. Call `POST /create-checkout-session` with `Authorization: Bearer <token>` and redirect the browser to the returned url. Repeat requests reuse the open session. Checkout creation is available for 24 hours from order creation. A 409 means check results or start a new attempt if expired.
-3. On /quiz?checkout=returned call `GET /results` with the same order bearer token. A 202 means pending. Retry every few seconds with a bounded timeout and offer a manual recheck. A 200 returns the result. A 401 means invalid or expired access. Render result fields as text. Cancellation returns to /quiz?checkout=cancelled.
-4. Only a signed paid event matching mode, order, session, currency and total unlocks access. Duplicate deliveries are harmless. A redirect alone grants nothing. Monitor webhook delivery failures in Stripe.
-
-Access expires seven days after order creation. Expired records are purged on startup and hourly. Anyone possessing the order token can read its paid result until expiry. There is no account recovery or automatic refund/dispute revocation. Keep card-only payments unless you add delayed payment event handling.
+O navegador envia apenas índices de respostas para /attempt. O servidor devolve total e identificador e grava um cookie HttpOnly por tentativa. /create-checkout-session cobra US$ 9,99 uma vez. /results exige o cookie e a confirmação do pagamento. Guarde o link de retorno para rever o relatório no mesmo navegador. Tentativas expiram em sete dias e a limpeza é horária. Sem recuperação de conta ou revogação automática por reembolso. Antes de vender, revise privacidade, termos e atendimento.

@@ -69,9 +69,30 @@ function createApp(env, client) {
     res.status(201).json({ token });
   });
 
+  const html = require('./build')();
+  app.get(['/', '/quiz'], (req,res)=>res.send(html));
+  app.post('/attempt', limit(15), express.json({limit:'2kb'}), (req,res)=>{
+    if(req.get('origin')!==origin) return res.sendStatus(403);
+    const result=require('./quiz').score(req.body?.answers);
+    if(!result) return res.sendStatus(400);
+    const id=randomBytes(16).toString('hex');
+    const token=randomBytes(32).toString('base64url');
+    db.prepare('INSERT INTO orders(id,token,result,created) VALUES(?,?,?,?)')
+      .run(id,digest(token),JSON.stringify(result),Date.now());
+    res.cookie('__Host-nexo-'+id,token,{secure:true,httpOnly:true,sameSite:'lax',path:'/',maxAge:7*day});
+    res.json({total:result.total,id});
+  });
+
   function authorize(req, res, next) {
+    let token=bearer(req);
+    if(!token){
+      if(req.method==='POST' && req.get('origin')!==origin) return res.sendStatus(403);
+      const id=req.get('x-attempt');
+      if(!/^[a-f0-9]{32}$/.test(id||''))return res.sendStatus(401);
+      token=(req.get('cookie')||'').split(/; */).find(c=>c.startsWith('__Host-nexo-'+id+'='))?.split('=')[1]||'';
+    }
     const order = db.prepare('SELECT id,created,paid,session FROM orders WHERE token=? AND created>?')
-      .get(digest(bearer(req)), Date.now() - 7 * day);
+      .get(digest(token), Date.now() - 7 * day);
     if (!order) return res.sendStatus(401);
     res.locals.order = order;
     next();
@@ -88,8 +109,8 @@ function createApp(env, client) {
           line_items: [{ quantity: 1, price_data: {
             currency: 'usd', unit_amount: price, product_data: { name: 'Teste de QI Profissional' }
           } }],
-          success_url: origin + '/quiz?checkout=returned',
-          cancel_url: origin + '/quiz?checkout=cancelled'
+          success_url: origin + '/quiz?checkout=returned&id=' + o.id,
+          cancel_url: origin + '/quiz?checkout=cancelled&id=' + o.id
         }, { idempotencyKey: o.id });
     } catch {
       return res.sendStatus(502);
@@ -115,3 +136,4 @@ function createApp(env, client) {
 
 if (require.main === module) createApp(process.env).listen(Number(process.env.PORT || 3000));
 module.exports = createApp;
+
