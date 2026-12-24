@@ -21,6 +21,8 @@ body{background:#f5f6fa;color:#13183d}header{border:0;padding:24px 0}header stro
 @media screen and (max-width:760px){.hero{grid-template-columns:1fr;gap:25px;padding:14px 0 26px}.hero h1{font-size:clamp(43px,12vw,60px)}.hero p{font-size:16px;margin-bottom:20px}.demo{padding:22px 6%}.grid9{max-width:222px}.hero .pick{width:49px;height:49px}header{padding:12px 0}.hero .meta{font-size:13px}.demo .row{font-size:10px}}
 </style>
 <header></header><div id="sandbox" style="text-align:center;color:#344bdf;font-weight:600"></div><main id="main" tabindex="-1"></main><footer></footer><dialog></dialog><script>
+const isLive=false;
+const support='__SUPPORT__';
 const questions=__QUESTIONS__;
 const offline=__OFFLINE__;
 const main=document.querySelector('main');
@@ -31,7 +33,7 @@ function symbol(v){
  return tile(v).replace('#f67651','#ff936f').replace('#7751d8','#b7a3ff').replace('#087e74','#51dbb2').replace('#364fea','#6681ff')
 }
 function demo(){
- return '<div class="demo"><div class="row">'+tr('sample')+'<span>● '+tr('practice')+'</span></div><div class="grid9">'+['o','t','d','d','o','t','t','d'].map(x=>'<div>'+symbol(x)+'</div>').join('')+'<div id="missing">?</div></div><div class="answer" role="status">'+tr('which')+'</div><div class="picks">'+['s','d','o','t'].map((v,i)=>btn(symbol(v),'guess('+i+')','pick')).join('')+'</div></div>'
+ return '<div class="demo"><svg aria-hidden="true" class="halo" viewBox="0 0 500 500"><circle cx="250" cy="250" r="228" stroke-dasharray="3 6"/><circle cx="250" cy="250" r="204"/><path d="M22 250h45M433 250h45M250 22v45M250 433v45" stroke="#75ffda"/></svg><div class="row">'+tr('sample')+'<span>● '+tr('practice')+'</span></div><div class="grid9">'+['o','t','d','d','o','t','t','d'].map(x=>'<div>'+symbol(x)+'</div>').join('')+'<div id="missing">?</div></div><div class="answer" role="status">'+tr('which')+'</div><div class="picks">'+['s','d','o','t'].map((v,i)=>btn(symbol(v),'guess('+i+')','pick')).join('')+'</div></div>'
 }
 function guess(i){
  const ok=i===2;
@@ -61,6 +63,20 @@ if(!v.startsWith('@'))return v;
 return v.slice(1).split('|').map(row=>'<span class="strip">'+(choice&&!/[0-9]/.test(row)?row.split(''):row.trim().split(' ')).map(tile).join('')+'</span>').join('')
 }
 const strings={
+unit:'Pontuação grátis · PDF opcional por US$ 9,99~Free score · Optional PDF for US$9.99~Puntuación gratuita · PDF opcional por US$ 9,99',
+included:'Pagamento confirmado. Complete o teste para receber seus PDFs.~Payment confirmed. Complete the quiz to get your PDFs.~Pago confirmado. Completa el desafío para recibir tus PDF.',
+details:'Relatório e certificado~Report and certificate~Informe y certificado',
+item1:'11 páginas com a resolução das 30 questões~11 pages explaining all 30 answers~11 páginas con la solución de las 30 preguntas',
+item2:'Desempenho por área e nível~Results by category and level~Resultados por área y nivel',
+item3:'Certificado de conclusão com seu nome~Personalized certificate of completion~Certificado de finalización con tu nombre',
+terms:'Compra e privacidade~Purchase and privacy~Compra y privacidad',
+support:'Suporte e reembolsos~Support and refunds~Soporte y reembolsos',
+charge:'Pagamento único pelo Stripe. Impostos aplicáveis aparecem no checkout. Salve os PDFs neste navegador em até 7 dias após o pagamento.~One payment via Stripe. Applicable taxes appear at checkout. Save your PDFs in this browser within 7 days of purchase.~Pago único por Stripe. Los impuestos aplicables se muestran al pagar. Guarda tus PDF en este navegador durante los 7 días posteriores al pago.',
+private:'A PIPAs oferece este desafio recreativo. O NEXO guarda respostas e referências de pagamento durante os 7 dias de acesso, com limpeza horária. Um cookie protege o resultado. O nome do certificado fica no navegador. O Stripe processa o pagamento e os dados do comprador.~PIPAs offers this recreational challenge. NEXO stores answers and payment references for the 7-day access period with hourly cleanup. A cookie protects your result. The certificate name stays in your browser. Stripe handles payment and customer data.~PIPAs ofrece este desafío recreativo. NEXO guarda las respuestas y referencias de pago durante los 7 días de acceso, con limpieza cada hora. Una cookie protege el resultado. El nombre del certificado queda en el navegador. Stripe procesa el pago y los datos del comprador.',
+care:'Para solicitar ajuda ou reembolso, informe a data e o e-mail da compra. Nunca envie dados do cartão.~For help or a refund request, include the purchase date and email. Never send card details.~Para solicitar ayuda o reembolso, indica la fecha y el correo de compra. Nunca envíes datos de tarjeta.',
+hold:'Se já pagou, não pague de novo. Verifique no navegador original ou fale com o suporte.~If you already paid, do not pay again. Check in your original browser or contact support.~Si ya pagaste, no vuelvas a pagar. Usa el navegador original o contacta con soporte.',
+again:'Acessar meu relatório~Open my report~Acceder a mi informe',
+
 pending:'Pagamento em configuração. O relatório e o certificado ainda estão indisponíveis.~Payment setup in progress. The report and certificate are not available yet.~Pago en configuración. El informe y el certificado aún no están disponibles.',
 sample:'AQUECIMENTO~WARM-UP~CALENTAMIENTO',practice:'SEM PONTOS~PRACTICE~SIN PUNTOS',
 which:'Qual figura falta?~Which shape is missing?~¿Qué figura falta?',
@@ -107,23 +123,34 @@ function chromeUI(){
  document.documentElement.lang=languages[lang];
  document.title='Nexo · '+tr('brand');
  document.querySelector('header').innerHTML='<strong><i></i>nexo</strong><div><select aria-label="Idioma / Language" onchange="switchTo(+this.value)">'+['Português','English','Español'].map((x,i)=>'<option value="'+i+'" '+(i===lang?'selected':'')+'>'+x+'</option>').join('')+'</select>'+btn(tr('help'),'helpDialog()','link')+'</div>';
- if(!offline)document.querySelector('#sandbox').textContent=tr('sandbox');
- document.querySelector('footer').innerHTML='<b>© Nexo</b><span>'+tr('note')+'</span>';
- document.querySelector('dialog').innerHTML='<h2>'+tr('help')+'</h2><p>'+tr('info')+'</p><p>'+tr('free')+'</p><form method="dialog"><button>OK</button></form>';
+ if(!offline&&!isLive)document.querySelector('#sandbox').textContent=tr('sandbox');
+ document.querySelector('footer').innerHTML='<b>© Nexo</b><span>'+tr('note')+'</span>'+btn(tr('terms'),'legalDialog()','link')+supportLink();
+ document.querySelector('dialog').innerHTML='<h2>'+tr('help')+'</h2><p>'+tr('info')+'</p><p>'+(isLive?tr('unit')+'. '+tr('charge'):tr('free'))+'</p><form method="dialog"><button>OK</button></form>';
 }
-function helpDialog(){document.querySelector('dialog').showModal()}
+function supportLink(){return support.includes('@')?'<a href="mailto:'+support+'">'+tr('support')+'</a>':''}
+function legalDialog(){
+ const d=document.querySelector('dialog');
+ d.innerHTML='<h2>'+tr('terms')+'</h2><p class="legal">'+tr('unit')+'. '+tr('charge')+'</p><p class="legal">'+tr('private')+'</p><p class="legal">'+tr('care')+' '+supportLink()+'</p><form method="dialog"><button>OK</button></form>';
+ d.showModal()
+}
+function helpDialog(){chromeUI();document.querySelector('dialog').showModal()}
 function switchTo(i){
  lang=i;chromeUI();
  if(view==='quiz')render();else if(view==='score')show(current);else if(view==='home')home();else if(view==='cancel')cancelled();else if(view==='waiting')waiting();else retry();
 }
+let prepaid=false,payment=typeof location.hash==='string'?(new URLSearchParams(location.hash.slice(1)).get('payment')||new URLSearchParams(location.search).get('payment')):null;
+function resumeLink(){
+ try{const last=localStorage.getItem('nexo-paid');return last&&/^[a-f0-9]{32}$/.test(last)&&!prepaid?btn(tr('again'),'resumePaid()','link'):''}catch{return ''}
+}
+function resumePaid(){attempt=localStorage.getItem('nexo-paid');check()}
 function home(){
  view='home';person='';current=null;
- main.innerHTML='<section class="hero"><div><small>'+tr('brand').toUpperCase()+'</small><h1>'+tr('hero')+'</h1><p>'+tr('intro')+'</p>'+btn(tr('start')+' &nbsp; →','start()')+'<div class="meta">'+tr('meta')+'</div></div>'+demo()+'</section><div class="features">'+[0,1,2].map(i=>'<article><small>'+(1+i*10)+' – '+(10+i*10)+'</small><b>'+tr('l'+i)+'</b><p>'+tr('d'+i)+'</p></article>').join('')+'</div>'
+ main.innerHTML='<section class="hero"><div><small>'+tr('brand').toUpperCase()+'</small><h1>'+tr('hero')+'</h1><p>'+tr('intro')+'</p>'+btn((prepaid?tr('next'):tr('start'))+' &nbsp; →','start()')+'<div class="meta">'+(prepaid?tr('included'):tr('meta'))+'</div><p class="hint">'+(prepaid?'':tr('unit'))+'</p>'+resumeLink()+'</div>'+demo()+'</section><div class="features">'+[0,1,2].map(i=>'<article><small>'+(1+i*10)+' – '+(10+i*10)+'</small><b>'+tr('l'+i)+'</b><p>'+tr('d'+i)+'</p></article>').join('')+'</div>'
 }
 function start(){step=0;answers=[];render()}
 function render(){
 view='quiz';let [category,titles,prompt,options]=questions[step],title=titles[lang],area=tr('l'+Math.floor(step/10))+' · '+tr('a'+category);
-main.innerHTML='<section class="panel"><div class="row"><small>'+area.toUpperCase()+'</small><b>'+(step+1)+' / 30</b></div><progress value="'+(step+1)+'" max="30"></progress><h2>'+title+'</h2><div class="prompt '+(category===2?'':'big')+'">'+draw(prompt)+'</div><div class="options '+(category===0?'big':'')+'">'+options.map((v,i)=>btn(draw(v,true),'choose('+i+')',answers[step]===i?'selected':'').replace('<button','<button aria-pressed="'+(answers[step]===i)+'" data-letter="'+'ABCD'[i]+'"')).join('')+'</div><div class="row">'+btn('← '+tr('back'),'back()','link')+btn(step===29?tr('finish'):tr('next')+' →','next()')+'</div><div role="alert"></div></section>';
+main.innerHTML='<section class="panel"><div class="stagebar">'+[0,1,2].map(i=>'<span class="'+(i===Math.floor(step/10)?'now':'')+'">'+tr('l'+i)+'</span>').join('')+'</div><div class="row"><small>'+area.toUpperCase()+'</small><b>'+(step+1)+' / 30</b></div><progress value="'+(step+1)+'" max="30"></progress><h2>'+title+'</h2><div class="prompt '+(category===2?'':'big')+'">'+draw(prompt)+'</div><div class="options '+(category===0?'big':'')+'">'+options.map((v,i)=>btn(draw(v,true),'choose('+i+')',answers[step]===i?'selected':'').replace('<button','<button aria-pressed="'+(answers[step]===i)+'" data-letter="'+'ABCD'[i]+'"')).join('')+'</div><div class="row">'+btn('← '+tr('back'),'back()','link')+btn(step===29?tr('finish'):tr('next')+' →','next()')+'</div><div role="alert"></div></section>';
 
 main.querySelectorAll('button')[5].disabled=answers[step]===undefined||busy;
 }
@@ -137,7 +164,7 @@ async function next(){
 if(busy||answers[step]===undefined)return;
 if(step<29){step++;render();main.focus();return}
 busy=true;render();
-try{let r=offline?offline(answers):await api('/attempt','POST',{answers});show(r)}catch{main.querySelector('[role=alert]').textContent=tr('error');main.querySelectorAll('button')[5].disabled=false}finally{busy=false}
+try{let r=offline?offline(answers):await api('/attempt','POST',{answers,payment:prepaid?payment:null});show(r)}catch{main.querySelector('[role=alert]').textContent=tr('error');main.querySelectorAll('button')[5].disabled=false}finally{busy=false}
 }
 function report(r){
  const head=n=>'<div class="row cap"><strong>nexo</strong><small>'+tr('report')+' · '+n+' / 11</small></div>';
@@ -175,16 +202,21 @@ function printDoc(isCert){
 function show(r){
  current=r;view='score';
  if(r.id)attempt=r.id;
- main.innerHTML='<section class="panel"><small>'+tr('result')+'</small><h1>'+r.total+' <em>/ 30</em></h1><p>'+Math.round(r.total/30*100)+'% '+tr('rate')+'</p>'+(r.review?'<article><label for="person">'+tr('name')+'</label><input id="person" autocomplete="off" maxlength="64" oninput="rename(this.value)"><div class="actions">'+btn(tr('report')+' PDF ↓','printDoc(false)')+'<button id="certButton" onclick="printDoc(true)">'+tr('certbtn')+' ↓</button></div><div class="meta">'+tr('local')+'</div></article>'+report(r)+certificate(r):r.checkoutDisabled?'<p>'+tr('pending')+'</p>':'<p>'+tr('offer')+'</p>'+btn(tr('pay'),'pay()'))+'<div id="status" role="status"></div><br>'+btn(tr('home'),'home()','link')+'</section>';
+ if(r.review&&!offline){
+   try{localStorage.setItem('nexo-paid',attempt);history.replaceState(null,'','/quiz?checkout=returned&id='+attempt+'&lang='+['pt','en','es'][lang])}catch{}
+   prepaid=false;payment=null;
+ }
+ main.innerHTML='<section class="panel"><small>'+tr('result')+'</small><h1>'+r.total+' <em>/ 30</em></h1><p>'+Math.round(r.total/30*100)+'% '+tr('rate')+'</p>'+(r.review?'<article><label for="person">'+tr('name')+'</label><input id="person" autocomplete="off" maxlength="64" oninput="rename(this.value)"><div class="actions">'+btn(tr('report')+' PDF ↓','printDoc(false)')+'<button id="certButton" onclick="printDoc(true)">'+tr('certbtn')+' ↓</button></div><div class="meta">'+tr('local')+'</div></article>'+report(r)+certificate(r):r.checkoutDisabled?'<p>'+tr('pending')+'</p>':'<article class="deal"><small>NEXO / PDF</small><h2>'+tr('details')+'</h2><ul>'+[1,2,3].map(i=>'<li>'+tr('item'+i)+'</li>').join('')+'</ul><p>'+tr('charge')+'</p>'+btn(tr('pay'),'pay()')+'</article>')+'<div id="status" role="status"></div><br>'+btn(tr('home'),'home()','link')+'</section>';
  if(r.review){document.querySelector('#person').value=person;rename(person)}
  main.focus()
 }
 async function pay(){
- try{location.assign((await api('/create-checkout-session','POST',{lang:['pt','en','es'][lang]})).url)}
+ try{sessionStorage.setItem('nexo-language',lang)}catch{}
+ try{location.assign((await api('/create-checkout-session','POST',{confirmLive:isLive,lang:['pt','en','es'][lang]})).url)}
  catch{document.querySelector('#status').textContent=tr('error')}
 }
 function waiting(){view='waiting';main.innerHTML='<section class="panel"><h2>'+tr('wait')+'</h2></section>'}
-function retry(){view='retry';main.innerHTML='<section class="panel"><h2>'+tr('error')+'</h2>'+btn(tr('retry'),'check()')+'</section>'}
+function retry(){view='retry';main.innerHTML='<section class="panel"><h2>'+tr('error')+'</h2><p>'+tr('hold')+'</p>'+btn(tr('retry'),'verifyReturn()')+btn(tr('home'),'home()','link')+'</section>'}
 async function check(n=0){
  waiting();
  try{let r=await api('/results');if(r.result)return show(r.result);
@@ -192,5 +224,17 @@ async function check(n=0){
  retry()
 }
 function cancelled(){home();view='cancel';main.querySelector('.meta').innerHTML=btn(tr('resume'),'pay()')+'<div id="status"></div>'}
+async function verifyReturn(n=0){
+ if(!payment)return check();
+ waiting();
+ try{
+  const r=await api('/purchase','POST',{payment});
+  if(r.prepaid){prepaid=true;return home()}
+  if(r.id){attempt=r.id;return check()}
+  if(n<15)return setTimeout(()=>verifyReturn(n+1),2500)
+ }catch{}
+ retry()
+}
+if(payment){try{const n=Number(sessionStorage.getItem('nexo-language'));if([0,1,2].includes(n))lang=n}catch{}}
 chromeUI();
-if(!offline&&location.search.includes('checkout=returned'))check();else if(!offline&&location.search.includes('checkout=cancelled'))cancelled();else home();</script></html>
+if(!offline&&payment)verifyReturn();else if(!offline&&location.search.includes('checkout=returned'))check();else if(!offline&&location.search.includes('checkout=cancelled'))cancelled();else home();</script></html>

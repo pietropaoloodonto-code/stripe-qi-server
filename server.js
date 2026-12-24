@@ -16,6 +16,9 @@ function createApp(env, client) {
   }
   const { STRIPE_SECRET_KEY: key, STRIPE_WEBHOOK_SECRET: secret,
     QUIZ_SERVICE_KEY: service, APP_ORIGIN: origin, DB_PATH: path } = env;
+  const liveSecret=env.NEXO_WEBHOOK_LIVE;
+  const live=env.NEXO_LIVE==='1';
+  if(live && (!/^whsec_[a-zA-Z0-9]{16,}$/.test(liveSecret||'') || liveSecret===secret))throw Error('Missing dedicated live signing secret');
   const enabled=Boolean(key && secret);
   if ((key && !/^sk_test_.+/.test(key)) || (secret && !/^whsec_.+/.test(secret)) ||
       !/^[a-zA-Z0-9_-]{43,}$/.test(service || '') || !path ||
@@ -27,7 +30,13 @@ function createApp(env, client) {
     id TEXT PRIMARY KEY, token BLOB UNIQUE NOT NULL, result TEXT NOT NULL,
     created INTEGER NOT NULL, session TEXT UNIQUE, paid INTEGER DEFAULT 0
   ); CREATE INDEX IF NOT EXISTS expiry ON orders(created)`);
-  const purge = () => db.prepare('DELETE FROM orders WHERE created <= ?').run(Date.now() - 7 * day);
+  db.exec(`CREATE TABLE IF NOT EXISTS receipts (
+    digest BLOB PRIMARY KEY, attempt TEXT, created INTEGER NOT NULL
+  ); CREATE UNIQUE INDEX IF NOT EXISTS paid_attempt ON receipts(attempt)`);
+  const purge = () => {
+    db.prepare('DELETE FROM receipts WHERE created <= ?').run(Date.now()-7*day);
+    db.prepare('DELETE FROM orders WHERE created <= ?').run(Date.now() - 7 * day);
+  };
   purge();
   const timer = setInterval(purge, 3600000);
   timer.unref();
@@ -36,7 +45,7 @@ function createApp(env, client) {
   app.disable('x-powered-by');
   if(env.RAILWAY_PUBLIC_DOMAIN)app.set('trust proxy',1);
   app.use((req, res, next) => {
-    res.set('Cache-Control', 'no-store');
+    res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'});
     next();
   });
 
@@ -64,6 +73,48 @@ function createApp(env, client) {
   });
 
   const limit = n => rateLimit({ windowMs: 60000, limit: n, legacyHeaders: false });
+  // The Payment Link only requires its own signing secret. No live API key.
+  const linkId='plink_1SIM9HAzw2Myu5SqgC8jKtKV';
+  const buy='https://buy.stripe.com/7sYeVc6WD9QQa5ka5Kg7e00';
+  app.post('/webhook/live',express.raw({type:'application/json',inflate:false}),(req,res)=>{
+    if(!liveSecret || liveSecret===secret)return res.sendStatus(503);
+    let event;
+    try{event=Stripe.webhooks.constructEvent(req.body,req.get('stripe-signature'),liveSecret)}
+    catch{return res.sendStatus(400)}
+    const s=event.data.object;
+    if(!['checkout.session.completed','checkout.session.async_payment_succeeded'].includes(event.type) ||
+       event.livemode!==true || s.livemode!==true || s.object!=='checkout.session' ||
+       s.payment_link!==linkId || s.mode!=='payment' || s.payment_status!=='paid' ||
+       !/^cs_live_[A-Za-z0-9]+$/.test(s.id) || s.currency!=='usd' ||
+       s.amount_subtotal!==price || s.amount_total!==price+(s.total_details?.amount_tax||0) ||
+       s.total_details?.amount_discount || s.total_details?.amount_shipping) return res.sendStatus(200);
+    const stamp=s.created*1000;
+    if(!Number.isFinite(stamp)||stamp<Date.now()-7*day||stamp>Date.now()+300000)return res.sendStatus(200);
+    const ref=s.client_reference_id;
+    const pending=typeof ref==='string' && /^nexo_[a-f0-9]{32}$/.test(ref)
+      ?db.prepare('SELECT id FROM orders WHERE session=? AND paid=0').get(ref):null;
+    db.exec('BEGIN IMMEDIATE');
+    try{
+      const saved=db.prepare('INSERT OR IGNORE INTO receipts(digest,attempt,created) VALUES(?,?,?)')
+        .run(digest(s.id),pending?.id||null,stamp);
+      if(saved.changes && pending)db.prepare('UPDATE orders SET paid=1,created=? WHERE id=?').run(stamp,pending.id);
+      db.exec('COMMIT');
+    }catch(err){db.exec('ROLLBACK');throw err}
+    res.sendStatus(200);
+  });
+  function receipt(req){
+    const sid=req.body?.payment;
+    if(typeof sid!=='string'||!/^cs_live_[a-zA-Z0-9]{20,180}$/.test(sid))return null;
+    return db.prepare('SELECT * FROM receipts WHERE digest=? AND created>?').get(digest(sid),Date.now()-7*day);
+  }
+  app.post('/purchase',limit(45),express.json({limit:'1kb'}),(req,res)=>{
+    if(req.get('origin')!==origin)return res.sendStatus(403);
+    const row=receipt(req);
+    if(!row)return res.status(202).json({pending:true});
+    if(!row.attempt)return res.json({prepaid:true});
+    // An existing attempt still requires the original browser cookie on /results.
+    res.json({id:row.attempt});
+  });
   app.post('/orders', limit(120), (req, res, next) => {
     if (!timingSafeEqual(digest(bearer(req)), digest(service))) return res.sendStatus(401);
     next();
@@ -76,22 +127,29 @@ function createApp(env, client) {
     res.status(201).json({ token });
   });
 
-  const html = require('./build')();
+  const html = require('./build')().replace('const isLive=false;', 'const isLive='+live+';');
   app.get('/healthz', (req,res)=>{
     db.prepare('SELECT 1 FROM orders LIMIT 1').get();
-    res.json({status:'ok',stripeMode:enabled?'test':'disabled'});
+    res.json({status:'ok',stripeMode:live?'live':enabled?'test':'disabled'});
   });
   app.get(['/', '/quiz'], (req,res)=>res.send(html));
   app.post('/attempt', limit(15), express.json({limit:'2kb'}), (req,res)=>{
     if(req.get('origin')!==origin) return res.sendStatus(403);
     const result=require('./quiz').score(req.body?.answers);
     if(!result) return res.sendStatus(400);
-    if(!enabled)return res.json({total:result.total,checkoutDisabled:true});
+    const prepaid=receipt(req);
+    if(req.body.payment && (!prepaid || prepaid.attempt))return res.sendStatus(409);
+    if(!prepaid&&!live&&!enabled)return res.json({total:result.total,checkoutDisabled:true});
     const id=randomBytes(16).toString('hex');
     const token=randomBytes(32).toString('base64url');
     db.prepare('INSERT INTO orders(id,token,result,created) VALUES(?,?,?,?)')
       .run(id,digest(token),JSON.stringify(result),Date.now());
     res.cookie('__Host-nexo-'+id,token,{secure:true,httpOnly:true,sameSite:'lax',path:'/',maxAge:7*day});
+    if(prepaid){
+      db.prepare('UPDATE receipts SET attempt=? WHERE digest=? AND attempt IS NULL').run(id,prepaid.digest);
+      db.prepare('UPDATE orders SET paid=1,created=? WHERE id=?').run(prepaid.created,id);
+      return res.json({...result,id});
+    }
     res.json({total:result.total,id});
   });
 
@@ -113,6 +171,14 @@ function createApp(env, client) {
   app.post('/create-checkout-session', limit(10), authorize, express.json({limit:'1kb'}), async (req, res) => {
     const o = res.locals.order;
     if (o.paid || Date.now() - o.created >= day) return res.sendStatus(409);
+    if(live){
+      if(req.body?.confirmLive!==true)return res.sendStatus(409);
+      if(o.session && !o.session.startsWith('nexo_'))return res.sendStatus(409);
+      const ref=o.session||'nexo_'+randomBytes(16).toString('hex');
+      db.prepare('UPDATE orders SET session=? WHERE id=? AND paid=0').run(ref,o.id);
+      return res.json({url:buy+'?client_reference_id='+ref});
+    }
+    if(o.session?.startsWith('nexo_'))return res.sendStatus(409);
     if(!stripe)return res.sendStatus(503);
     const lang=['en','es','pt'].includes(req.body?.lang)?req.body.lang:'pt';
     const product={pt:'Nexo • Relatório e certificado',en:'Nexo • Report and certificate',es:'Nexo • Informe y certificado'};

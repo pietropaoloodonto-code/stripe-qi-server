@@ -132,3 +132,42 @@ test('Railway without sandbox keys returns only the free score', async t=>{
   assert.equal(value.review,undefined);
   assert.equal((await fetch(base+'/webhook',{method:'POST'})).status,503);
 });
+test('live Payment Link: exact product, signed event, owner, replay and direct link',async t=>{
+ const secret='whsec_'+'q'.repeat(25);
+ const env={RAILWAY_PUBLIC_DOMAIN:'example.org',DB_PATH:':memory:',NEXO_WEBHOOK_LIVE:secret,NEXO_LIVE:'1'};
+ const app=createApp(env),server=app.listen(0,'127.0.0.1');
+ await require('node:events').once(server,'listening');
+ t.after(()=>{server.close();app.locals.close()});
+ const base='http://127.0.0.1:'+server.address().port;
+ const stripe=new Stripe('sk_test_dummy');
+ const headers={origin:'https://example.org','content-type':'application/json'};
+ const call=(path,data,extra={})=>fetch(base+path,{headers:{...headers,...extra},method:data?'POST':'GET',body:data?JSON.stringify(data):undefined});
+ const answers=Array(30).fill(0);
+ const first=await call('/attempt',{answers}),{id}=await first.json();
+ const owner={cookie:first.headers.get('set-cookie').split(';')[0],'x-attempt':id};
+ assert.equal((await call('/create-checkout-session',{lang:'pt'},owner)).status,409);
+ const checkout=await (await call('/create-checkout-session',{lang:'pt',confirmLive:true},owner)).json();
+ assert.ok(checkout.url.startsWith('https://buy.stripe.com/7sYeVc6WD9QQa5ka5Kg7e00?'));
+ const payment='cs_live_'+'a'.repeat(48);
+ const session={object:'checkout.session',created:Math.floor(Date.now()/1000),id:payment,client_reference_id:new URL(checkout.url).searchParams.get('client_reference_id'),payment_link:'plink_1SIM9HAzw2Myu5SqgC8jKtKV',mode:'payment',payment_status:'paid',amount_subtotal:999,amount_total:1069,total_details:{amount_tax:70},currency:'usd',livemode:true};
+ const send=async (diff={},s=secret)=>{
+  const event={type:'checkout.session.completed',livemode:true,data:{object:{...session,...diff}}};
+  const sig=stripe.webhooks.generateTestHeaderString({payload:JSON.stringify(event),secret:s});
+  return call('/webhook/live',event,{'stripe-signature':sig});
+ };
+ assert.equal((await send({},'whsec_other')).status,400);
+ for(const wrong of [{livemode:false},{payment_link:'love'},{amount_subtotal:998},{payment_status:'unpaid'},{currency:'brl'}]){
+  await send(wrong);assert.equal((await call('/results',null,owner)).status,202);
+ }
+ assert.equal((await send()).status,200);
+ assert.equal((await send()).status,200);
+ assert.equal((await (await call('/purchase',{payment})).json()).id,id);
+ assert.equal((await call('/results',null,{'x-attempt':id})).status,401);
+ assert.equal((await (await call('/results',null,owner)).json()).result.review.length,30);
+ assert.equal((await call('/attempt',{payment,answers})).status,409);
+ const direct='cs_live_'+'b'.repeat(48);
+ await send({id:direct,client_reference_id:null});
+ assert.ok((await (await call('/purchase',{payment:direct})).json()).prepaid);
+ assert.equal((await (await call('/attempt',{answers,payment:direct})).json()).review.length,30);
+ assert.equal((await call('/attempt',{answers,payment:direct})).status,409);
+});
