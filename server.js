@@ -16,6 +16,13 @@ function createApp(env, client) {
   }
   const { STRIPE_SECRET_KEY: key, STRIPE_WEBHOOK_SECRET: secret,
     QUIZ_SERVICE_KEY: service, APP_ORIGIN: origin, DB_PATH: path } = env;
+  // Keep existing browser-bound orders accessible on their original host.
+  const appOrigin = req => {
+    const host = req.hostname.toLowerCase();
+    if (env.RAILWAY_PUBLIC_DOMAIN && (host === 'nexo.madebypipa.com' ||
+        host === 'stripe-qi-server-production.up.railway.app')) return 'https://' + host;
+    return origin;
+  };
   const liveSecret=env.NEXO_WEBHOOK_LIVE;
   const live=env.NEXO_LIVE==='1';
   if(live && (!/^whsec_[a-zA-Z0-9]{16,}$/.test(liveSecret||'') || liveSecret===secret))throw Error('Missing dedicated live signing secret');
@@ -108,7 +115,7 @@ function createApp(env, client) {
     return db.prepare('SELECT * FROM receipts WHERE digest=? AND created>?').get(digest(sid),Date.now()-7*day);
   }
   app.post('/purchase',limit(45),express.json({limit:'1kb'}),(req,res)=>{
-    if(req.get('origin')!==origin)return res.sendStatus(403);
+    if(req.get('origin')!==appOrigin(req))return res.sendStatus(403);
     const row=receipt(req);
     if(!row)return res.status(202).json({pending:true});
     if(!row.attempt)return res.json({prepaid:true});
@@ -134,7 +141,7 @@ function createApp(env, client) {
   });
   app.get(['/', '/quiz'], (req,res)=>res.send(html));
   app.post('/attempt', limit(15), express.json({limit:'2kb'}), (req,res)=>{
-    if(req.get('origin')!==origin) return res.sendStatus(403);
+    if(req.get('origin')!==appOrigin(req)) return res.sendStatus(403);
     const result=require('./quiz').score(req.body?.answers);
     if(!result) return res.sendStatus(400);
     const prepaid=receipt(req);
@@ -156,7 +163,7 @@ function createApp(env, client) {
   function authorize(req, res, next) {
     let token=bearer(req);
     if(!token){
-      if(req.method==='POST' && req.get('origin')!==origin) return res.sendStatus(403);
+      if(req.method==='POST' && req.get('origin')!==appOrigin(req)) return res.sendStatus(403);
       const id=req.get('x-attempt');
       if(!/^[a-f0-9]{32}$/.test(id||''))return res.sendStatus(401);
       token=(req.get('cookie')||'').split(/; */).find(c=>c.startsWith('__Host-nexo-'+id+'='))?.split('=')[1]||'';
@@ -190,8 +197,8 @@ function createApp(env, client) {
           line_items: [{ quantity: 1, price_data: {
             currency: 'usd', unit_amount: price, product_data: { name: product[lang] }
           } }],
-          success_url: origin + '/quiz?checkout=returned&id=' + o.id + '&lang=' + lang,
-          cancel_url: origin + '/quiz?checkout=cancelled&id=' + o.id + '&lang=' + lang
+          success_url: appOrigin(req) + '/quiz?checkout=returned&id=' + o.id + '&lang=' + lang,
+          cancel_url: appOrigin(req) + '/quiz?checkout=cancelled&id=' + o.id + '&lang=' + lang
         }, { idempotencyKey: o.id });
     } catch (err) {
       // Only diagnostic fields. Never log the request, message or credentials.
