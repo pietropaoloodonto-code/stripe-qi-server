@@ -41,6 +41,7 @@ function createApp(env, client) {
     digest BLOB PRIMARY KEY, attempt TEXT, created INTEGER NOT NULL
   ); CREATE UNIQUE INDEX IF NOT EXISTS paid_attempt ON receipts(attempt)`);
   const purge = () => {
+    if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='love'").get())db.prepare("DELETE FROM love WHERE created<=?").run(Date.now()-7*day);
     db.prepare('DELETE FROM receipts WHERE created <= ?').run(Date.now()-7*day);
     db.prepare('DELETE FROM orders WHERE created <= ?').run(Date.now() - 7 * day);
   };
@@ -81,6 +82,8 @@ function createApp(env, client) {
 
   const limit = n => rateLimit({ windowMs: 60000, limit: n, legacyHeaders: false });
   // The Payment Link only requires its own signing secret. No live API key.
+  const love=require('./love.cjs');
+  const fulfillLove=love({app,db,limit,appOrigin,live});
   const linkId='plink_1SIM9HAzw2Myu5SqgC8jKtKV';
   const buy='https://buy.stripe.com/7sYeVc6WD9QQa5ka5Kg7e00';
   app.post('/webhook/live',express.raw({type:'application/json',inflate:false}),(req,res)=>{
@@ -89,14 +92,16 @@ function createApp(env, client) {
     try{event=Stripe.webhooks.constructEvent(req.body,req.get('stripe-signature'),liveSecret)}
     catch{return res.sendStatus(400)}
     const s=event.data.object;
+    const expected=s.payment_link===love.link?699:price;
     if(!['checkout.session.completed','checkout.session.async_payment_succeeded'].includes(event.type) ||
        event.livemode!==true || s.livemode!==true || s.object!=='checkout.session' ||
-       s.payment_link!==linkId || s.mode!=='payment' || s.payment_status!=='paid' ||
+       (s.payment_link!==linkId && s.payment_link!==love.link) || s.mode!=='payment' || s.payment_status!=='paid' ||
        !/^cs_live_[A-Za-z0-9]+$/.test(s.id) || s.currency!=='usd' ||
-       s.amount_subtotal!==price || s.amount_total!==price+(s.total_details?.amount_tax||0) ||
+       s.amount_subtotal!==expected || s.amount_total!==expected+(s.total_details?.amount_tax||0) ||
        s.total_details?.amount_discount || s.total_details?.amount_shipping) return res.sendStatus(200);
     const stamp=s.created*1000;
     if(!Number.isFinite(stamp)||stamp<Date.now()-7*day||stamp>Date.now()+300000)return res.sendStatus(200);
+    if(fulfillLove(s,stamp))return res.sendStatus(200);
     const ref=s.client_reference_id;
     const pending=typeof ref==='string' && /^nexo_[a-f0-9]{32}$/.test(ref)
       ?db.prepare('SELECT id FROM orders WHERE session=? AND paid=0').get(ref):null;
