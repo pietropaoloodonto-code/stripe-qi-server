@@ -118,3 +118,15 @@ test('offline quiz navigation and scoring',async()=>{
   assert.match(main.innerHTML,/Certificado de finalización/);
   assert.ok(!main.innerHTML.includes('undefined'));
 });
+test('Railway without sandbox keys returns only the free score', async t=>{
+  const app=createApp({RAILWAY_PUBLIC_DOMAIN:'example.org',DB_PATH:':memory:'});
+  const server=app.listen(0,'127.0.0.1');
+  await require('node:events').once(server,'listening');
+  t.after(()=>{server.close();app.locals.close()});
+  const base='http://127.0.0.1:'+server.address().port;
+  const r=await fetch(base+'/attempt',{method:'POST',headers:{origin:'https://example.org','content-type':'application/json'},body:JSON.stringify({answers:Array(30).fill(0)})});
+  const value=await r.json();
+  assert.equal(value.checkoutDisabled,true);
+  assert.equal(value.review,undefined);
+  assert.equal((await fetch(base+'/webhook',{method:'POST'})).status,503);
+});

@@ -61,6 +61,7 @@ if(!v.startsWith('@'))return v;
 return v.slice(1).split('|').map(row=>'<span class="strip">'+(choice&&!/[0-9]/.test(row)?row.split(''):row.trim().split(' ')).map(tile).join('')+'</span>').join('')
 }
 const strings={
+pending:'Pagamento em configuração. O relatório e o certificado ainda estão indisponíveis.~Payment setup in progress. The report and certificate are not available yet.~Pago en configuración. El informe y el certificado aún no están disponibles.',
 sample:'AQUECIMENTO~WARM-UP~CALENTAMIENTO',practice:'SEM PONTOS~PRACTICE~SIN PUNTOS',
 which:'Qual figura falta?~Which shape is missing?~¿Qué figura falta?',
 won:'Acertou! Cada linha tem três formas diferentes.~Correct! Each row has three different shapes.~¡Bien! Cada fila tiene tres figuras distintas.',
@@ -174,7 +175,7 @@ function printDoc(isCert){
 function show(r){
  current=r;view='score';
  if(r.id)attempt=r.id;
- main.innerHTML='<section class="panel"><small>'+tr('result')+'</small><h1>'+r.total+' <em>/ 30</em></h1><p>'+Math.round(r.total/30*100)+'% '+tr('rate')+'</p>'+(r.review?'<article><label for="person">'+tr('name')+'</label><input id="person" autocomplete="off" maxlength="64" oninput="rename(this.value)"><div class="actions">'+btn(tr('report')+' PDF ↓','printDoc(false)')+'<button id="certButton" onclick="printDoc(true)">'+tr('certbtn')+' ↓</button></div><div class="meta">'+tr('local')+'</div></article>'+report(r)+certificate(r):'<p>'+tr('offer')+'</p>'+btn(tr('pay'),'pay()'))+'<div id="status" role="status"></div><br>'+btn(tr('home'),'home()','link')+'</section>';
+ main.innerHTML='<section class="panel"><small>'+tr('result')+'</small><h1>'+r.total+' <em>/ 30</em></h1><p>'+Math.round(r.total/30*100)+'% '+tr('rate')+'</p>'+(r.review?'<article><label for="person">'+tr('name')+'</label><input id="person" autocomplete="off" maxlength="64" oninput="rename(this.value)"><div class="actions">'+btn(tr('report')+' PDF ↓','printDoc(false)')+'<button id="certButton" onclick="printDoc(true)">'+tr('certbtn')+' ↓</button></div><div class="meta">'+tr('local')+'</div></article>'+report(r)+certificate(r):r.checkoutDisabled?'<p>'+tr('pending')+'</p>':'<p>'+tr('offer')+'</p>'+btn(tr('pay'),'pay()'))+'<div id="status" role="status"></div><br>'+btn(tr('home'),'home()','link')+'</section>';
  if(r.review){document.querySelector('#person').value=person;rename(person)}
  main.focus()
 }

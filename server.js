@@ -10,13 +10,18 @@ const digest = value => createHash('sha256').update(value).digest();
 const bearer = req => /^Bearer ([A-Za-z0-9_-]+)$/.exec(req.get('authorization'))?.[1] || '';
 
 function createApp(env, client) {
+  if(env.RAILWAY_PUBLIC_DOMAIN){
+    env={APP_ORIGIN:'https://'+env.RAILWAY_PUBLIC_DOMAIN,
+      QUIZ_SERVICE_KEY:randomBytes(32).toString('base64url'),...env};
+  }
   const { STRIPE_SECRET_KEY: key, STRIPE_WEBHOOK_SECRET: secret,
     QUIZ_SERVICE_KEY: service, APP_ORIGIN: origin, DB_PATH: path } = env;
-  if (!/^sk_test_.+/.test(key || '') || !/^whsec_.+/.test(secret || '') ||
+  const enabled=Boolean(key && secret);
+  if ((key && !/^sk_test_.+/.test(key)) || (secret && !/^whsec_.+/.test(secret)) ||
       !/^[a-zA-Z0-9_-]{43,}$/.test(service || '') || !path ||
       !origin?.startsWith('https://') || new URL(origin).origin !== origin)
     throw Error('Invalid configuration. See .env.example');
-  const stripe = client || new Stripe(key, { timeout: 10000, maxNetworkRetries: 1 });
+  const stripe = enabled ? (client || new Stripe(key, { timeout: 10000, maxNetworkRetries: 1 })) : null;
   const db = new DatabaseSync(path);
   db.exec(`CREATE TABLE IF NOT EXISTS orders (
     id TEXT PRIMARY KEY, token BLOB UNIQUE NOT NULL, result TEXT NOT NULL,
@@ -36,6 +41,7 @@ function createApp(env, client) {
 
   // Signature verification requires the exact bytes sent by Stripe.
   app.post('/webhook', express.raw({ type: 'application/json', inflate: false }), (req, res) => {
+    if(!stripe)return res.sendStatus(503);
     let event;
     try {
       event = stripe.webhooks.constructEvent(req.body, req.get('stripe-signature'), secret);
@@ -72,13 +78,14 @@ function createApp(env, client) {
   const html = require('./build')();
   app.get('/healthz', (req,res)=>{
     db.prepare('SELECT 1 FROM orders LIMIT 1').get();
-    res.json({status:'ok',stripeMode:'test'});
+    res.json({status:'ok',stripeMode:enabled?'test':'disabled'});
   });
   app.get(['/', '/quiz'], (req,res)=>res.send(html));
   app.post('/attempt', limit(15), express.json({limit:'2kb'}), (req,res)=>{
     if(req.get('origin')!==origin) return res.sendStatus(403);
     const result=require('./quiz').score(req.body?.answers);
     if(!result) return res.sendStatus(400);
+    if(!enabled)return res.json({total:result.total,checkoutDisabled:true});
     const id=randomBytes(16).toString('hex');
     const token=randomBytes(32).toString('base64url');
     db.prepare('INSERT INTO orders(id,token,result,created) VALUES(?,?,?,?)')
@@ -105,6 +112,7 @@ function createApp(env, client) {
   app.post('/create-checkout-session', limit(10), authorize, express.json({limit:'1kb'}), async (req, res) => {
     const o = res.locals.order;
     if (o.paid || Date.now() - o.created >= day) return res.sendStatus(409);
+    if(!stripe)return res.sendStatus(503);
     const lang=['en','es','pt'].includes(req.body?.lang)?req.body.lang:'pt';
     const product={pt:'Nexo • Relatório e certificado',en:'Nexo • Report and certificate',es:'Nexo • Informe y certificado'};
     let session;
