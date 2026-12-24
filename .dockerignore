@@ -1,11 +1,7 @@
 *
-!build.js
-!server.js
-!quiz.js
-!index.html
-!package.json
-!package-lock.json
 !Dockerfile
-!start.cjs
-
-!nexo.css
+!package*.json
+!dna-server.cjs
+!dna.html
+!locale.cjs
+!premium.cjs

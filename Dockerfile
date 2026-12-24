@@ -1,9 +1,9 @@
 FROM node:24-bookworm-slim
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --ignore-scripts && mkdir /data && chown node:node /data
-COPY build.js server.js quiz.js index.html nexo.css ./
-ENV NODE_ENV=production DB_PATH=/data/orders.sqlite PORT=3000
-COPY start.cjs ./
+COPY package*.json ./
+RUN npm ci --omit=dev --ignore-scripts
+COPY dna-server.cjs dna.html locale.cjs premium.cjs ./
+ENV NODE_ENV=production PORT=3000
+USER node
 EXPOSE 3000
-CMD ["node","start.cjs"]
+CMD ["node","dna-server.cjs"]
