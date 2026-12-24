@@ -65,7 +65,7 @@ return v.slice(1).split('|').map(row=>'<span class="strip">'+(choice&&!/[0-9]/.t
 const strings={
 unit:'Pontuação grátis · PDF opcional por US$ 9,99~Free score · Optional PDF for US$9.99~Puntuación gratuita · PDF opcional por US$ 9,99',
 included:'Pagamento confirmado. Complete o teste para receber seus PDFs.~Payment confirmed. Complete the quiz to get your PDFs.~Pago confirmado. Completa el desafío para recibir tus PDF.',
-details:'Relatório e certificado~Report and certificate~Informe y certificado',
+details:'Como chegar a cada resposta?~How do you solve each puzzle?~¿Cómo se resuelve cada reto?',
 item1:'11 páginas com a resolução das 30 questões~11 pages explaining all 30 answers~11 páginas con la solución de las 30 preguntas',
 item2:'Desempenho por área e nível~Results by category and level~Resultados por área y nivel',
 item3:'Certificado de conclusão com seu nome~Personalized certificate of completion~Certificado de finalización con tu nombre',
@@ -89,8 +89,8 @@ free:'A pontuação é gratuita. A versão online oferece relatório e certifica
 note:'Atividade recreativa. Não mede QI nem tem validade clínica ou acadêmica.~Recreational activity. This is not an IQ measurement or a clinical or academic assessment.~Actividad recreativa. No mide el CI ni tiene validez clínica o académica.',
 brand:'Desafio de raciocínio~Reasoning challenge~Desafío de razonamiento',
 hero:'Como você<br>conecta os<br><em>pontos?</em>~How do you<br>connect the<br><em>dots?</em>~¿Cómo<br>conectas los<br><em>puntos?</em>',
-intro:'Resolva 30 desafios visuais, de sequências simples a matrizes com várias regras.~Solve 30 visual puzzles, from simple sequences to grids with multiple rules.~Resuelve 30 desafíos visuales, desde secuencias simples hasta matrices con varias reglas.',
-start:'Começar grátis~Start for free~Empezar gratis',meta:'3 níveis · Sem cronômetro · Sem cadastro~3 levels · No timer · No sign-up~3 niveles · Sin cronómetro · Sin registro',
+intro:'Encontre a regra que falta em 30 desafios visuais. Veja sua pontuação grátis e decida depois se quer entender cada solução.~Find the missing rule in 30 visual puzzles. See your score for free, then decide if you want every solution explained.~Encuentra la regla que falta en 30 retos visuales. Ve tu puntuación gratis y decide después si quieres conocer cada solución.',
+start:'Resolver o primeiro desafio~Try the first puzzle~Resolver el primer reto',meta:'3 níveis · Sem cronômetro · Sem cadastro~3 levels · No timer · No sign-up~3 niveles · Sin cronómetro · Sin registro',
 a0:'Padrões~Patterns~Patrones',a1:'Números~Numbers~Números',a2:'Lógica~Logic~Lógica',
 l0:'Básico~Basic~Básico',l1:'Intermediário~Intermediate~Intermedio',l2:'Avançado~Advanced~Avanzado',
 d0:'Observe formas, posições e rotações.~Spot shapes, positions and rotations.~Observa formas, posiciones y giros.',
@@ -106,7 +106,7 @@ choice:'Sua escolha~Your choice~Tu elección',key:'Correta~Answer~Correcta',repo
 name:'Nome no certificado~Name on certificate~Nombre en el certificado',local:'O nome fica apenas nesta página. Para gerar os arquivos, escolha Salvar como PDF e papel A4.~Your name stays on this page. Choose Save as PDF and A4 paper to export each file.~Tu nombre se queda en esta página. Elige Guardar como PDF y papel A4 para exportar cada archivo.',
 cert:'Certificado de conclusão~Certificate of completion~Certificado de finalización',certbtn:'Certificado em PDF~Certificate PDF~Certificado en PDF',
 done:'concluiu o desafio de raciocínio Nexo com 30 questões em três níveis de dificuldade.~completed the Nexo reasoning challenge with 30 questions across three difficulty levels.~completó el desafío de razonamiento Nexo con 30 preguntas en tres niveles de dificultad.',
-home:'Voltar ao início~Back to home~Volver al inicio',pay:'Desbloquear por US$ 9,99~Unlock for US$9.99~Desbloquear por US$ 9,99',
+home:'Voltar ao início~Back to home~Volver al inicio',pay:'Comprar os dois PDFs · US$ 9,99~Buy both PDFs · US$9.99~Comprar ambos PDF · US$ 9,99',
 offer:'Relatório com 30 explicações e certificado personalizado. Acesso por sete dias neste navegador a partir da tentativa.~Get 30 explanations and a personalized certificate. Access lasts seven days from your attempt in this browser.~Informe con 30 explicaciones y certificado personalizado. Acceso durante siete días desde tu intento en este navegador.',
 error:'Não foi possível concluir. Tente novamente.~Could not complete this step. Please try again.~No se pudo completar. Inténtalo otra vez.',
 wait:'Confirmando pagamento…~Confirming payment…~Confirmando el pago…',retry:'Verificar novamente~Check again~Volver a comprobar',resume:'Retomar pagamento~Resume checkout~Retomar pago',
@@ -206,7 +206,7 @@ function show(r){
    try{localStorage.setItem('nexo-paid',attempt);history.replaceState(null,'','/quiz?checkout=returned&id='+attempt+'&lang='+['pt','en','es'][lang])}catch{}
    prepaid=false;payment=null;
  }
- main.innerHTML='<section class="panel"><small>'+tr('result')+'</small><h1>'+r.total+' <em>/ 30</em></h1><p>'+Math.round(r.total/30*100)+'% '+tr('rate')+'</p>'+(r.review?'<article><label for="person">'+tr('name')+'</label><input id="person" autocomplete="off" maxlength="64" oninput="rename(this.value)"><div class="actions">'+btn(tr('report')+' PDF ↓','printDoc(false)')+'<button id="certButton" onclick="printDoc(true)">'+tr('certbtn')+' ↓</button></div><div class="meta">'+tr('local')+'</div></article>'+report(r)+certificate(r):r.checkoutDisabled?'<p>'+tr('pending')+'</p>':'<article class="deal"><small>NEXO / PDF</small><h2>'+tr('details')+'</h2><ul>'+[1,2,3].map(i=>'<li>'+tr('item'+i)+'</li>').join('')+'</ul><p>'+tr('charge')+'</p>'+btn(tr('pay'),'pay()')+'</article>')+'<div id="status" role="status"></div><br>'+btn(tr('home'),'home()','link')+'</section>';
+ main.innerHTML='<section class="panel"><small>'+tr('result')+'</small><h1>'+r.total+' <em>/ 30</em></h1><p>'+Math.round(r.total/30*100)+'% '+tr('rate')+'</p>'+(r.review?'<article><label for="person">'+tr('name')+'</label><input id="person" autocomplete="off" maxlength="64" oninput="rename(this.value)"><div class="actions">'+btn(tr('report')+' PDF ↓','printDoc(false)')+'<button id="certButton" onclick="printDoc(true)">'+tr('certbtn')+' ↓</button></div><div class="meta">'+tr('local')+'</div></article>'+report(r)+certificate(r):r.checkoutDisabled?'<p>'+tr('pending')+'</p>':'<article class="deal"><small>NEXO / PDF</small><p>'+ (r.total===30?['Você acertou todas. Compare sua estratégia com as soluções passo a passo.','Perfect score. Compare your strategy with the worked solutions.','Pleno de aciertos. Compara tu estrategia con las soluciones.'][lang]:['Para revisar','To review','Para repasar'][lang]+' · '+(30-r.total)+' / 30')+'</p><h2>'+tr('details')+'</h2><ul>'+[1,2,3].map(i=>'<li>'+tr('item'+i)+'</li>').join('')+'</ul><p>'+tr('charge')+'</p>'+btn(tr('pay'),'pay()')+'</article>')+'<div id="status" role="status"></div><br>'+btn(tr('home'),'home()','link')+'</section>';
  if(r.review){document.querySelector('#person').value=person;rename(person)}
  main.focus()
 }
