@@ -46,3 +46,42 @@ test('production refuses sandbox secrets, missing storage or missing mail',()=>{
  assert.throws(()=>create({CREATOR_LIVE:'1',CREATOR_STRIPE_LIVE_KEY:'rk_live_fake'}));
  for(const lang of ['pt','en','es']){let h=local(lang,true,true);assert(!h.includes('Sem cobrança real'));assert(h.includes('live=true,mail=true'));new vm.Script(h.split('<script>')[1].split('</script>')[0])}
 })
+test('HTTP recovery from a fresh cookie jar with fake Stripe and Resend',async t=>{
+ const env={CREATOR_DOMAIN:'dna.example',CREATOR_DB:':memory:',CREATOR_FROM:'support@dna.example',RESEND_API_KEY:'re_fake',CREATOR_WEBHOOK_SECRET:'whsec_testing',CREATOR_STRIPE_TEST_KEY:'sk_test_sandbox'};
+ const session={object:'checkout.session',mode:'payment',id:'cs_test_abcdefghijklmnop',url:'https://checkout.stripe.com/example',livemode:false,currency:'usd',amount_total:1499,amount_subtotal:1499,customer_details:{email:'user@example.org'},payment_status:'paid'};
+ const client={webhooks:Stripe.webhooks,checkout:{sessions:{create:async o=>({...session,metadata:session.metadata=o.metadata}),retrieve:async()=>session}}};
+ let link;const server=create(env,client,async (url,o)=>{link=JSON.parse(o.body).text.split('#recover=')[1];return {ok:true}}).listen(0,'127.0.0.1');
+ t.after(()=>server.close());await new Promise(done=>server.once('listening',done));
+ const url='http://127.0.0.1:'+server.address().port;
+ const req=(route,data,headers={})=>fetch(url+route,{method:'POST',headers:{origin:'https://dna.example','content-type':'application/json',...headers},body:JSON.stringify(data)});
+ const body={answers:Array(36).fill(2),lang:'pt',id:session.id};
+ assert.equal((await req('/checkout',body)).status,200);
+ const event={type:'checkout.session.completed',livemode:false,data:{object:session}};
+ const sig=Stripe.webhooks.generateTestHeaderString({payload:JSON.stringify(event),secret:env.CREATOR_WEBHOOK_SECRET});
+ assert.equal((await req('/webhook',event,{'stripe-signature':sig})).status,200);
+ assert.equal((await req('/report',body)).status,403);
+ assert.equal((await req('/recover',{email:'USER@example.org',lang:'en'})).status,202);
+ await new Promise(done=>setImmediate(done));assert(link);
+ const recovered=await req('/redeem',{token:link,lang:'pt'});assert.equal(recovered.status,200);
+ const cookie=recovered.headers.get('set-cookie').split(';')[0];
+ const [r]=(await recovered.json()).reports;assert.deepEqual(r.answers,body.answers);
+ const paid=await (await req('/report',{id:r.sid,answers:r.answers,lang:'es'},{cookie})).json();
+ assert.equal(paid.source,'email');assert(paid.html.includes('Día 30'));
+ assert.equal((await req('/redeem',{token:link,lang:'pt'})).status,403);
+})
+test('production fixture isolates sandbox and old tabs without sending requests to Stripe',async t=>{
+ const env={CREATOR_DOMAIN:'dna.example',CREATOR_LIVE:'1',CREATOR_DB:'',CREATOR_FROM:'reports@dna.example',RESEND_API_KEY:'re_mock',CREATOR_WEBHOOK_LIVE:'whsec_mocklive',CREATOR_STRIPE_LIVE_KEY:'rk_live_fixture'};
+ const s={id:'cs_live_abcdefghijklmnop',object:'checkout.session',url:'https://checkout.stripe.com/example',livemode:true,payment_status:'paid',currency:'usd',amount_total:1499,amount_subtotal:1499,mode:'payment',customer_details:{email:'example@example.org'}};
+ const api={webhooks:Stripe.webhooks,checkout:{sessions:{create:async options=>{assert.equal(options.line_items[0].price_data.unit_amount,1499);assert.equal(options.mode,'payment');s.metadata=options.metadata;return s},retrieve:async()=>s}}};
+ const os=require('node:os'),fs=require('node:fs'),path=require('node:path');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'dna-case-'));env.CREATOR_DB=path.join(dir,'orders.sqlite');
+ const server=create(env,api,async()=>{throw Error('No email in fixture')}).listen(0,'127.0.0.1');
+ t.after(()=>server.close());await new Promise(done=>server.once('listening',done));
+ const url='http://127.0.0.1:'+server.address().port;
+ const data={answers:Array(36).fill(1),lang:'en'};
+ const post=(route,body,cookie='')=>fetch(url+route,{method:'POST',headers:{origin:'https://dna.example','content-type':'application/json',cookie},body:JSON.stringify(body)});
+ assert.equal((await post('/checkout',data)).status,409);
+ const session=await post('/checkout',{...data,live:true});assert.equal(session.status,200);const cookie=session.headers.get('set-cookie').split(';')[0];
+ assert.equal((await post('/report',{...data,id:'cs_test_abcdefghijklmnop'},cookie)).status,403);
+ assert.equal((await post('/report',{...data,id:s.id},cookie)).status,200);
+})
