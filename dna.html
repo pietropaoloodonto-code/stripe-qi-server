@@ -97,7 +97,7 @@ async function checkout(){if(checking)return;checking=true;result('Stripe…');t
 async function verify(){if(checking)return;checking=true;result(T[56]);try{let r=await post('/report');paidHTML=r.html;checking=false;result(T[62]+' • '+r.source)}catch{checking=false;result(T[58])}}
 function restore(){let prior=saved();if(!Array.isArray(prior?.answers)||prior.answers.length>36||prior.answers.some((x,i)=>!Number.isInteger(x)||x<0||x>(i<24?3:2)))return home();
 answers=prior.answers;id=typeof prior.id==='string'?prior.id:'';
-if(answers.length===36){if(id&&location.hash!=='#cancel')verify();else result(location.hash==='#cancel'?T[57]:'')}
+if(answers.length===36){if(id&&!location.search.includes('return=cancel'))verify();else result(location.search.includes('return=cancel')?T[57]:'')}
 else if(answers.length){step=answers.length;render()}else home()}
 window.addEventListener('pageshow',e=>{if(e.persisted){checking=false;restore()}});restore()
 </script></html>

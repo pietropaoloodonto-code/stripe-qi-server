@@ -35,10 +35,10 @@ app.post('/checkout',limit(8),async(req,res)=>{
  req.token ||=randomBytes(32).toString('hex');
  res.cookie('__Host-creator',req.token,{secure:true,httpOnly:true,sameSite:'lax',maxAge:604800000,path:'/'});
  const lang=req.body.lang,attempt=req.bind();
- const s=await stripe.checkout.sessions.create({mode:'payment',locale:lang==='pt'?'pt-BR':lang,payment_method_types:['card'],metadata:{app:'creator_dna_v1',attempt},
+ const s=await stripe.checkout.sessions.create({mode:'payment',locale:lang,payment_method_types:['card'],metadata:{app:'creator_dna_v1',attempt},
  line_items:[{quantity:1,price_data:{currency:'usd',unit_amount:1499,product_data:{name:'Creator DNA • '+({pt:'Relatório premium',en:'Premium report',es:'Informe premium'})[lang]}}}],
- success_url:origin+'/?lang='+lang+'#paid',cancel_url:origin+'/?lang='+lang+'#cancel'},{idempotencyKey:attempt+lang+Math.floor(Date.now()/600000)});
- if(s.livemode!==false||!s.url?.startsWith('https://checkout.stripe.com/'))return res.sendStatus(502);
+ success_url:origin+'/?lang='+lang+'&return=paid',cancel_url:origin+'/?lang='+lang+'&return=cancel'},{idempotencyKey:attempt+lang+Math.floor(Date.now()/600000)});
+ if(s.livemode!==false||!s.url?.startsWith('https://checkout.stripe.com/')){console.warn('DNA invalid checkout response');return res.sendStatus(502)}
  res.json({url:s.url,id:s.id})
 });
 app.post('/report',limit(30),async(req,res)=>{
@@ -53,6 +53,10 @@ app.post('/report',limit(30),async(req,res)=>{
  }
  res.json({html:premium(req.body.answers,req.body.lang),source:cached?.until>Date.now()?'webhook':'stripe'})
 });
-app.use((err,req,res,next)=>res.sendStatus(err.status===400?400:502));return app
+app.use((err,req,res,next)=>{
+ const safe=x=>typeof x==='string'&&/^[a-zA-Z_]{1,45}$/.test(x)?x:'-';
+ console.warn('DNA sandbox request',safe(err.name),safe(err.type),safe(err.code),safe(err.param),Number(err.statusCode)||0);
+ res.sendStatus(err.status===400?400:502)
+});return app
 }
 module.exports=create;if(require.main===module)create(process.env).listen(Number(process.env.PORT||3000));
