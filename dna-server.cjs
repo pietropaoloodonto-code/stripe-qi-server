@@ -35,9 +35,9 @@ app.post('/checkout',limit(8),async(req,res)=>{
  req.token ||=randomBytes(32).toString('hex');
  res.cookie('__Host-creator',req.token,{secure:true,httpOnly:true,sameSite:'lax',maxAge:604800000,path:'/'});
  const lang=req.body.lang,attempt=req.bind();
- const s=await stripe.checkout.sessions.create({mode:'payment',locale:lang,payment_method_types:['card'],metadata:{app:'creator_dna_v1',attempt},
+ const s=await stripe.checkout.sessions.create({mode:'payment',locale:lang,allowed_payment_method_types:['card'],metadata:{app:'creator_dna_v1',attempt},
  line_items:[{quantity:1,price_data:{currency:'usd',unit_amount:1499,product_data:{name:'Creator DNA • '+({pt:'Relatório premium',en:'Premium report',es:'Informe premium'})[lang]}}}],
- success_url:origin+'/?lang='+lang+'&return=paid',cancel_url:origin+'/?lang='+lang+'&return=cancel'},{idempotencyKey:attempt+lang+Math.floor(Date.now()/600000)});
+ success_url:origin+'/?lang='+lang+'&return=paid',cancel_url:origin+'/?lang='+lang+'&return=cancel'},{idempotencyKey:'v2'+attempt+lang+Math.floor(Date.now()/600000)});
  if(s.livemode!==false||!s.url?.startsWith('https://checkout.stripe.com/')){console.warn('DNA invalid checkout response');return res.sendStatus(502)}
  res.json({url:s.url,id:s.id})
 });

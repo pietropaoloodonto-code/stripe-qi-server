@@ -9,7 +9,7 @@ assert(!html.includes('function calendar'));assert(!html.includes('class="day"')
 test('test mode, owner binding, paid webhook and API recovery',async t=>{
  const env={CREATOR_DOMAIN:'test.example',CREATOR_STRIPE_TEST_KEY:'sk_test_fake',CREATOR_WEBHOOK_SECRET:'whsec_example'};
  const s={id:'cs_test_01234567890123456',object:'checkout.session',payment_status:'unpaid',mode:'payment',livemode:false,currency:'usd',amount_total:1499,amount_subtotal:1499,url:'https://checkout.stripe.com/example'};
- const api={webhooks:Stripe.webhooks,checkout:{sessions:{create:async o=>{s.metadata=o.metadata;return s},retrieve:async()=>s}}};
+ const api={webhooks:Stripe.webhooks,checkout:{sessions:{create:async o=>{assert.deepEqual(o.allowed_payment_method_types,['card']);s.metadata=o.metadata;return s},retrieve:async()=>s}}};
  assert.throws(()=>create({...env,CREATOR_STRIPE_TEST_KEY:'sk_live_invalid'}));
  const server=create(env,api).listen(0,'127.0.0.1');await new Promise(done=>server.once('listening',done));t.after(()=>server.close());
  const base='http://127.0.0.1:'+server.address().port,answers=Array(36).fill(1);
