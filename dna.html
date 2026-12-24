@@ -19,6 +19,7 @@ main{min-height:calc(100svh - 172px);display:flex;align-items:center;padding:52p
 select{background:#17132e;color:white;border:1px solid #7664a3;border-radius:9px;padding:7px}#test{position:absolute;top:98px;left:7%;color:#e4bcff;font:12px monospace}main{padding-top:65px}.notice{margin-top:16px;font-size:14px}@media(max-width:650px){nav button:first-of-type{display:none}#test{top:78px}.intro{padding-top:30svh}}@media print{#test{display:none}}</style>
 <canvas aria-hidden="true"></canvas><header><button class="brand" onclick="if(!checking&&confirm('Sair do teste? Suas respostas serão descartadas.'))reset()"><svg width="26" height="34" viewBox="0 0 26 34" fill="none" stroke-width="3" stroke-linecap="round"><path stroke="#d089ff" d="M4 3C4 17 22 17 22 31M6 6H20M6 28H20"/><path stroke="#9187ff" d="M22 3C22 17 4 17 4 31M9 11H17M9 23H17"/></svg>Creator<b>DNA</b></button><nav><select aria-label="Idioma / Language" onchange="change(this.value)"><option>PT</option><option>EN</option><option>ES</option></select><button onclick="info()">Como funciona</button><button class="round" id="motion"></button></nav></header>
 <main tabindex="-1"></main><footer>© Creator DNA<button onclick="info()">Teste e privacidade ↗</button></footer><dialog><h3>Como funciona</h3><p></p><form method="dialog"><button class="cta">OK</button></form></dialog><div id="test"></div><script>
+const live=__LIVE__,mail=__MAIL__;
 const lang='__LANG__',T=__WORDS__,[topics,style,archetypes]=__DATA__;
 document.querySelector('select').value=lang.toUpperCase();document.querySelector('dialog p').textContent=T[44];document.querySelector('#test').textContent=T[43];
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),motion=document.querySelector('#motion');
@@ -92,12 +93,27 @@ let action=paidHTML?'<button class="cta" onclick="window.print()">'+T[60]+'</but
 let page=sheet(1,T[45],'<h2>'+title+'</h2><p>'+(ties>1?T[51]:'')+'</p><div class="stamp">'+badge(p)+'<div><div class="mono">'+T[46]+' 0'+(p.idx+1)+' / 09</div><h3>'+arch[0]+'</h3><p>'+arch[1]+'</p></div></div><div class="grid"><div class="card">'+T[47]+'<h3>'+format+'</h3></div><div class="card">'+T[48]+'<h3>'+pace+'</h3></div></div><h3>'+T[49]+'</h3>'+bars(rank.slice(0,3).map(r=>[r.name,r.value]),100)+'<div class="card">'+T[50]+' • '+first.name+'<h3>'+first.idea+'</h3></div><p class="hint">'+T[52]+'</p><div class="actions"><p role="status">'+(message||(paidHTML?T[62]:T[55]))+'</p><div class="row actions"><button onclick="reset()">'+T[53]+'</button>'+action+'</div></div>');
 main.innerHTML='<article class="book">'+page+paidHTML+'</article>';topView()
 }
-async function post(path){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({answers,lang,id})});if(!r.ok)throw Error();return r.json()}
+async function post(path){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({answers,lang,id,live})});if(!r.ok)throw Error();return r.json()}
 async function checkout(){if(checking)return;checking=true;result('Stripe…');try{persist();let r=await post('/checkout');id=r.id;persist();location.assign(r.url)}catch{checking=false;result(T[61])}}
-async function verify(){if(checking)return;checking=true;result(T[56]);try{let r=await post('/report');paidHTML=r.html;checking=false;result(T[62]+' • '+r.source)}catch{checking=false;result(T[58])}}
-function restore(){let prior=saved();if(!Array.isArray(prior?.answers)||prior.answers.length>36||prior.answers.some((x,i)=>!Number.isInteger(x)||x<0||x>(i<24?3:2)))return home();
+async function verify(){if(checking)return;checking=true;result(T[56]);try{let r=await post('/report');paidHTML=r.html;checking=false;result(live?T[62]:T[62]+' • '+r.source)}catch{checking=false;result(T[58])}}
+let recovered=[];
+function recovery(token=''){
+ main.innerHTML='<section class="quiz"><small>Creator DNA</small><h2>'+T[64]+'</h2><form id="request">'+(token?'':'<label>'+T[65]+'<input style="width:100%;padding:14px;border-radius:9px;margin:15px 0" required type="email" autocomplete="email" maxlength="254"></label>')+'<button class="cta">'+T[token?68:66]+'</button></form><p role="status"></p></section>';topView();
+ const form=main.querySelector('form'),status=main.querySelector('[role=status]');
+ form.onsubmit=async e=>{e.preventDefault();form.querySelector('button').disabled=true;
+ try{const r=await fetch(token?'/redeem':'/recover',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lang,token,email:form.querySelector('input')?.value})});
+ if(!r.ok)throw Error();
+ if(!token){status.textContent=T[67];return}
+ recovered=(await r.json()).reports;if(recovered.length===1)return openReport(0);
+ form.innerHTML=recovered.map((x,i)=>'<button type="button" class="option" onclick="openReport('+i+')">'+(i+1)+' • '+score(x.answers).rank[0].name+' • '+new Date(x.expires-2592000000).toLocaleDateString(lang)+'</button>').join('')
+ }catch{status.textContent=T[token?69:70];form.querySelector('button').disabled=false}}
+}
+function openReport(i){let report=recovered[i];id=report.sid;answers=report.answers;paidHTML='';persist();verify()}
+function restore(){
+ if(mail){let token=location.hash?.match(/^#recover=([a-f0-9]{64})$/)?.[1];if(token){history.replaceState(null,'',location.pathname+location.search);return recovery(token)}}let prior=saved();if(!Array.isArray(prior?.answers)||prior.answers.length>36||prior.answers.some((x,i)=>!Number.isInteger(x)||x<0||x>(i<24?3:2)))return home();
 answers=prior.answers;id=typeof prior.id==='string'?prior.id:'';
 if(answers.length===36){if(id&&!location.search.includes('return=cancel'))verify();else result(location.search.includes('return=cancel')?T[57]:'')}
 else if(answers.length){step=answers.length;render()}else home()}
+if(mail){const b=document.createElement('button');b.textContent=T[64];b.onclick=()=>{if(!busy&&!checking)recovery()};document.querySelector('footer').prepend(b)}
 window.addEventListener('pageshow',e=>{if(e.persisted){checking=false;restore()}});restore()
 </script></html>

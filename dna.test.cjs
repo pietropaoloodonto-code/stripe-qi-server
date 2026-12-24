@@ -27,3 +27,22 @@ test('test mode, owner binding, paid webhook and API recovery',async t=>{
  assert.equal((await post('/report',{answers:answers.map(()=>2)})).status,403);
  for(let lang of ['en','es','pt']){let r=await (await post('/report',{lang})).json();assert.equal(r.source,'webhook');assert.equal(r.html.match(/class="day"/g).length,30);assert(!r.html.includes('undefined'));assert(r.html.includes(({pt:'Dia',en:'Day',es:'Día'})[lang]+' 30'))}
 })
+test('paid customer can redeem once in another browser, multiple purchases, expiry and isolation',async()=>{
+ const messages=[],send=async(u,options)=>{messages.push(JSON.parse(options.body));return {ok:true}};
+ const db=require('./recover.cjs')(':memory:','test','https://example.com',{CREATOR_FROM:'reports@example.com'},send);
+ const a=Array(36).fill(1),contact='buyer@example.org',s={id:'cs_test_a',metadata:{attempt:'a'},customer_details:{email:contact}};
+ db.save(s,a);await db.request(contact,'pt');assert.equal(messages.length,0);
+ assert(db.paid(s));assert(!db.paid(s));s.id='cs_test_b';db.save(s,a);db.paid(s);
+ await db.request('unknown@example.org','pt');assert.equal(messages.length,0);
+ await db.request(contact,'es');await db.request(contact,'en');assert.equal(messages.length,1);
+ const token=messages[0].text.split('#recover=')[1];
+ assert.equal(db.redeem('a'.repeat(64),'bad').length,0);
+ assert.equal(db.redeem(token,'second').length,2);assert.equal(db.redeem(token,'third').length,0);
+ assert(db.allowed(s.id,'second',a));assert(!db.allowed(s.id,'third',a));assert(!db.allowed(s.id,'second',Array(36).fill(0)));
+ const now=Date.now;try{Date.now=()=>now()+90000;await db.request(contact,'pt');Date.now=()=>now()+1200000;assert.equal(db.redeem(messages[1].text.split('#recover=')[1],'other').length,0)}finally{Date.now=now}
+});
+test('production refuses sandbox secrets, missing storage or missing mail',()=>{
+ assert.throws(()=>create({CREATOR_LIVE:'1',CREATOR_STRIPE_LIVE_KEY:'sk_test_fake'}));
+ assert.throws(()=>create({CREATOR_LIVE:'1',CREATOR_STRIPE_LIVE_KEY:'rk_live_fake'}));
+ for(const lang of ['pt','en','es']){let h=local(lang,true,true);assert(!h.includes('Sem cobrança real'));assert(h.includes('live=true,mail=true'));new vm.Script(h.split('<script>')[1].split('</script>')[0])}
+})
