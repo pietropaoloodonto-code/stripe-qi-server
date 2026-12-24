@@ -2,10 +2,19 @@
 <style>
 *{box-sizing:border-box}body{margin:0;color:#182343;background:#f9f8f2;font:17px/1.5 Arial,sans-serif}header,main,footer{width:min(1150px,90%);margin:auto}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{padding:25px 0;border-bottom:1px solid #d9dcd9}strong{font-size:31px;letter-spacing:-2px}strong i{display:inline-block;background:#394fe4;border-radius:6px 15px 6px 15px;width:28px;height:28px;transform:rotate(15deg);margin-right:10px;vertical-align:-3px}button{font:inherit;font-weight:bold;border:none;cursor:pointer;background:#344bdf;color:white;border-radius:14px;padding:17px 25px;transition:.2s}button:hover{transform:translateY(-2px);box-shadow:0 6px 16px #25349520}button:disabled{opacity:.45;cursor:default}.link{background:none;color:#243562;font-size:15px;padding:10px}.hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;min-height:69vh;padding:40px 0}h1,h2{font-size:clamp(48px,6.2vw,87px);line-height:1.02;letter-spacing:-.065em;margin:24px 0}em{font-family:Georgia;color:#344bdf;font-weight:400}p{color:#525d75;max-width:470px;font-size:19px;margin:0 0 28px}small,label{font:700 12px/1.6 monospace;letter-spacing:1.6px;color:#354bc7}svg{width:100%}.meta,footer{font-size:14px;color:#566078;margin-top:20px}footer{border-top:1px solid #d9dcd9;padding:22px 0;flex-wrap:wrap}.panel{max-width:720px;margin:54px auto;min-height:60vh}h2{font-size:clamp(32px,4vw,50px)}.options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}.options button,article{background:white;border:1px solid #d9dee9;color:inherit;border-radius:16px;padding:20px}.options button.selected{background:#e5eaff;border:2px solid #344bdf}.prompt{white-space:pre-line;text-align:center;padding:30px;background:#ebeffc;border-radius:18px;margin:24px 0;font-size:22px}.big{font-size:clamp(24px,4vw,40px)}progress{width:100%;accent-color:#344bdf;height:13px}article{margin:12px 0}article p{font-size:16px;margin:10px 0 0}dialog{border:0;border-radius:24px;max-width:min(90%,510px);padding:30px;color:inherit}dialog::backdrop{background:#15204580}button:focus-visible{outline:3px solid #fc855a;outline-offset:3px}
 @media(max-width:760px){.hero{grid-template-columns:1fr;padding:32px 0 0}.hero svg{max-width:370px;margin:auto}header{padding:14px 0}p{font-size:17px}.panel{margin:28px auto}.options button{padding:15px 8px}.prompt{padding:20px 10px}.row{flex-wrap:wrap}}
-</style>
+body{background:radial-gradient(ellipse at 85% 20%,#e6eaff,transparent 52%),#f7f8fc;color:#111f41;font-family:"Segoe UI",Arial,sans-serif}header{padding:20px 0;border-color:#d9dfea}.hero{min-height:68vh}.hero>svg{filter:drop-shadow(0 24px 22px #26378918)}.hero small{display:inline-block;padding:7px 14px;border-radius:30px;background:#e6ebff}h1{font-weight:750}em{color:#354ddf}button{border-radius:30px;padding:16px 28px}.options button{border-radius:16px;display:flex;align-items:center;justify-content:center;position:relative;min-height:80px;padding:14px 28px}.options button:before{content:attr(data-letter);position:absolute;left:10px;color:#6878a2;font-size:13px}.prompt{background:white;border:1px solid #dee3f2;box-shadow:0 16px 36px #24356409;white-space:normal}.strip{display:flex;justify-content:center;gap:5px;min-width:0}.strip+.strip{margin-top:5px}.strip svg{min-width:0;max-width:84px;background:#f2f5fc;border-radius:12px}.options .strip svg{max-width:47px;background:none}.options .strip{gap:0}.sheet{padding:32px;margin:26px auto;background:white;border-radius:22px;box-shadow:0 16px 40px #20347709}.sheet h2{font-size:34px}.score{background:#1d2e64;color:white;display:flex;gap:20px;align-items:center;padding:22px;border-radius:14px}.score b{font-size:36px}.cap{border-bottom:1px solid #ced5e5;padding-bottom:10px}.note{font-size:13px;color:#526080;margin-top:20px}.mini{margin:10px 0}.mini svg{max-width:39px}.compare{display:flex;align-items:center;font-size:14px;font-weight:600;gap:8px;flex-wrap:wrap;color:#3b4e80}.compare span:not(.strip){margin-left:12px;color:#007360}.compare svg{max-width:25px}.compare .strip{gap:0}.meter{height:9px;border-radius:9px;background:#ecf0fa;margin:12px 0}.meter div{background:#394fe4;height:100%;border-radius:9px}.sheet p{max-width:none}main:focus{outline:none}.features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.features article{margin:0;background:#ffffffb0}.features b{display:block;margin-top:6px}.features p{font-size:15px;margin:4px 0}.panel h2{letter-spacing:-.045em}
+@media(max-width:700px){.features{grid-template-columns:1fr}.sheet{padding:14px}.sheet article{padding:12px}.cap small{font-size:10px;text-align:right}.options button{padding:10px 13px 10px 23px}.strip{gap:2px}.score{flex-wrap:wrap}.hero h1{font-size:54px}.hero svg{max-width:300px}.compare{gap:4px}.compare span:not(.strip){margin-left:3px}.sheet h2{font-size:26px}}
+@media screen and (max-width:600px){.panel h2{font-size:27px;margin:15px 0}.prompt .strip svg{max-width:62px}.prompt{margin:15px 0;padding:14px 8px}.options button{min-height:66px}.panel{margin:18px auto}.options{margin-bottom:14px}}
+@page{size:A4;margin:0}
+@media print{
+*{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{background:white}
+header,footer,dialog,.panel>*:not(.sheet){display:none!important}main,.panel{margin:0;width:100%;max-width:none}
+.sheet{width:210mm;height:296mm;padding:15mm 16mm;margin:0;break-after:page;border-radius:0;position:relative;box-shadow:none;font-size:15px;line-height:1.35}
+.sheet:last-of-type{break-after:auto}.sheet h2{margin:18px 0 22px;font-size:32px}.sheet article{padding:14px 17px;margin:13px 0;break-inside:avoid}.sheet p{font-size:14px;margin:6px 0 0}.sheet .note{position:absolute;bottom:13mm;left:16mm;right:16mm;border-top:1px solid #ccd4eb;padding-top:10px}.mini{margin:6px 0}.mini svg{max-width:33px}.compare svg{max-width:22px}.sheet:first-of-type article{padding:22px;margin:22px 0}.score{padding:32px}.score b{font-size:54px}
+}</style>
 <header><strong><i></i>nexo</strong><button class="link" onclick="document.querySelector('dialog').showModal()">Como funciona?</button></header>
 <main id="main" tabindex="-1"></main><footer><span>© Nexo · Raciocínio e lógica</span><span>Atividade recreativa, sem validade clínica.</span></footer>
-<dialog><h2>Como funciona?</h2><p>Resolva 12 questões no seu ritmo. Escolha uma alternativa por vez. Você pode voltar antes de finalizar. Cada acerto vale um ponto.</p><p>O total é gratuito. Este exercício não mede seu QI nem substitui uma avaliação profissional.</p><form method="dialog"><button>Entendi</button></form></dialog>
+<dialog><h2>Como funciona?</h2><p>Resolva 12 questões no seu ritmo. Escolha uma alternativa por vez. Você pode voltar antes de finalizar. Cada acerto vale um ponto.</p><p>O total é gratuito. Na versão online, a revisão em PDF é opcional e custa US$ 9,99. Este exercício não mede seu QI nem substitui uma avaliação profissional.</p><form method="dialog"><button>Entendi</button></form></dialog>
 <script>
 const questions=__QUESTIONS__;
 const offline=__OFFLINE__;
@@ -24,11 +33,50 @@ blocks+='<g transform="translate('+(270+71*(x-y))+' '+(254+41*(x+y)-83*z-(z===2?
 }}
 return '<svg viewBox="0 0 540 555" aria-hidden="true"><circle cx="270" cy="280" r="232" fill="#e9edfc"/><ellipse cx="270" cy="280" rx="256" ry="235" stroke="#9ca9de" stroke-dasharray="4 8" fill="none"/><path d="M50 356L270 232L493 356L270 489Z" fill="#263b9340"/>'+blocks+'<g fill="#344bdf"><path d="M106 87l6 22 22 6-22 6-6 22-6-22-22-6 22-6Z"/><circle cx="458" cy="177" r="10"/></g><circle cx="410" cy="66" r="15" fill="#ffa77d" stroke="#182343" stroke-width="2"/></svg>';
 }
-function home(){main.innerHTML='<section class="hero"><div><small>TESTE DE RACIOCÍNIO</small><h1>Como você<br>conecta os<br><em>pontos?</em></h1><p>Encontre padrões, decifre sequências e teste sua lógica em 12 desafios curtos.</p>'+btn('Começar grátis &nbsp; →','start()')+'<div class="meta">Cerca de 5 minutos &nbsp; · &nbsp; Sem cadastro</div></div>'+art()+'</section>'}
+function tile(v){
+let shape={o:'<circle cx="32" cy="32" r="20" fill="#f67651"/>',d:'<path d="M32 6L58 32 32 58 6 32Z" fill="#7751d8"/>',t:'<path d="M32 7L58 54H6Z" fill="#087e74"/>',s:'<rect x="11" y="11" width="42" height="42" rx="6" fill="#364fea"/>'};
+let n=+v.slice(1),label=({o:'círculo',d:'losango',t:'triângulo',s:'quadrado'})[v]||v;
+let body=shape[v]||'<text x="32" y="43" font-size="32" text-anchor="middle" fill="#182343" font-weight="700">'+v+'</text>';
+if(v.startsWith('r')){
+label='Ponto a '+45*n+' graus no sentido horário a partir do topo';
+body='<circle cx="32" cy="32" r="23" fill="none" stroke="#acb7d5" stroke-width="2"/>'+Array.from({length:8},(_,i)=>'<circle cx="32" cy="9" transform="rotate('+45*i+' 32 32)" r="'+(n===i?8:3)+'" fill="'+(n===i?'#344bdf':'#969fb9')+'"/>').join('');
+}
+if(v.startsWith('g')){
+label='Casas marcadas '+[1,2,4,8].flatMap((b,i)=>n&b?[i+1]:[]).join(' e ')+', contando por linha';
+body=[1,2,4,8].map((b,i)=>'<rect x="'+(6+i%2*27)+'" y="'+(6+Math.floor(i/2)*27)+'" width="25" height="25" rx="4" fill="'+(n&b?'#344bdf':'#dce1f4')+'"/>').join('');
+}
+if(v.startsWith('b')){
+let val=n===5?'?':3*2**(n-1);label=n+' andares, valor '+val;
+body=Array.from({length:n},(_,i)=>'<rect x="12" y="'+(34-8*i)+'" width="40" height="7" rx="2" fill="#344bdf"/>').join('')+'<text x="32" y="61" text-anchor="middle" font-size="19" fill="#16254a">'+val+'</text>';
+}
+return '<svg role="img" aria-label="'+label+'" viewBox="0 0 64 64">'+body+'</svg>'
+}
+function draw(v,choice=false){
+if(!v.startsWith('@'))return v;
+return v.slice(1).split('|').map(row=>'<span class="strip">'+(choice&&!/[0-9]/.test(row)?row.split(''):row.trim().split(' ')).map(tile).join('')+'</span>').join('')
+}
+function report(r){
+let groups=['Padrões','Números','Lógica'],tips=['Desenhe a próxima posição antes de olhar as opções. Confira se a regra explica todas as linhas.','Anote os intervalos entre os números. Se não forem constantes, separe os termos pares e ímpares.','Troque cada figura por uma letra e anote as relações. Teste a conclusão em todas as pistas.'];
+let counts=groups.map(a=>r.review.filter(x=>x.area===a&&x.correct).length);
+let weak=counts.indexOf(Math.min(...counts));
+let head=n=>'<div class="row cap"><strong>nexo</strong><small>RELATÓRIO DE RACIOCÍNIO · 0'+n+' / 05</small></div>';
+let foot='<div class="note">Desafio recreativo. O resultado descreve apenas esta tentativa e não equivale a uma medida de QI.</div>';
+let pages='<section class="sheet">'+head(1)+'<h2>Seu desempenho</h2><div class="score"><b>'+r.total+' / 12</b> '+Math.round(r.total/12*100)+'% de acertos</div>'+groups.map((g,i)=>'<article><div class="row"><b>'+g+'</b><b>'+counts[i]+' de 4</b></div><div class="meter"><div style="width:'+25*counts[i]+'%"></div></div>'+tips[i]+'</article>').join('')+'<h3>Próximo passo</h3><p>'+(r.total===12?'Você acertou todas. Crie uma variação de cada regra e peça a alguém que a descubra.':counts.every(n=>n===counts[0])?'Seu desempenho foi igual nas três áreas. Refaça uma questão de cada grupo sem consultar as opções.':'Comece por '+groups[weak].toLowerCase()+'. Refaça as questões que errou nessa área e explique a regra em voz alta.')+'</p>'+foot+'</section>';
+for(let page=0;page<4;page++){
+pages+='<section class="sheet">'+head(page+2)+'<h2>Revisão comentada</h2>';
+for(let i=page*3;i<page*3+3;i++){
+let x=r.review[i],q=questions[i];
+pages+='<article><small>'+String(i+1).padStart(2,'0')+' · '+x.area+' · '+(x.correct?'Acertou':'Revisar')+'</small><br><b>'+q[1]+'</b><div class="mini">'+draw(q[2])+'</div><div class="compare">Sua escolha '+draw(q[3][x.chosen],true)+' <span>Correta</span> '+draw(q[3][x.key],true)+'</div><p>'+x.why+'</p></article>'
+}
+pages+=foot+'</section>'
+}
+return pages
+}
+function home(){main.innerHTML='<section class="hero"><div><small>TESTE DE RACIOCÍNIO</small><h1>Como você<br>conecta os<br><em>pontos?</em></h1><p>Encontre padrões, decifre sequências e teste sua lógica em 12 desafios curtos.</p>'+btn('Começar grátis &nbsp; →','start()')+'<div class="meta">Cerca de 5 minutos &nbsp; · &nbsp; Sem cadastro</div></div>'+art()+'</section><div class="features"><article><small>01 / PADRÕES</small><b>Percepção visual</b><p>Identifique rotações e formas.</p></article><article><small>02 / NÚMEROS</small><b>Sequências numéricas</b><p>Descubra a regra entre os termos.</p></article><article><small>03 / LÓGICA</small><b>Dedução</b><p>Combine pistas para chegar à resposta.</p></article></div>'}
 function start(){step=0;answers=[];render()}
 function render(){
 let [area,title,prompt,options]=questions[step];
-main.innerHTML='<section class="panel"><div class="row"><small>'+area.toUpperCase()+'</small><b>'+(step+1)+' / 12</b></div><progress value="'+(step+1)+'" max="12"></progress><h2>'+title+'</h2><div class="prompt '+(area==='Lógica'?'':'big')+'">'+prompt.replaceAll('|','\n')+'</div><div class="options '+(area==='Padrões'?'big':'')+'">'+options.map((v,i)=>btn(v,'choose('+i+')',answers[step]===i?'selected':'')).join('')+'</div><div class="row">'+btn('← Voltar','back()','link')+btn(step===11?'Ver resultado':'Próxima →','next()')+'</div><div role="alert"></div></section>';
+main.innerHTML='<section class="panel"><div class="row"><small>'+area.toUpperCase()+'</small><b>'+(step+1)+' / 12</b></div><progress value="'+(step+1)+'" max="12"></progress><h2>'+title+'</h2><div class="prompt '+(area==='Lógica'?'':'big')+'">'+draw(prompt)+'</div><div class="options '+(area==='Padrões'?'big':'')+'">'+options.map((v,i)=>btn(draw(v,true),'choose('+i+')',answers[step]===i?'selected':'').replace('<button','<button aria-pressed="'+(answers[step]===i)+'" data-letter="'+'ABCD'[i]+'"')).join('')+'</div><div class="row">'+btn('← Voltar','back()','link')+btn(step===11?'Ver resultado':'Próxima →','next()')+'</div><div role="alert"></div></section>';
 
 main.querySelectorAll('button')[5].disabled=answers[step]===undefined||busy;
 }
@@ -46,7 +94,7 @@ try{let r=offline?offline(answers):await api('/attempt','POST',{answers});show(r
 }
 function show(r){
 if(r.id)attempt=r.id;
-main.innerHTML='<section class="panel"><small>SEU RESULTADO</small><h1>'+r.total+' <em>de 12</em></h1><p>Você acertou '+Math.round(r.total/12*100)+'% das questões deste desafio.</p>'+(r.review?'<h2>Revisão comentada</h2>'+r.review.map((x,i)=>'<article><small>'+(i+1)+' · '+x.area+' · '+(x.correct?'Acertou':'Revisar')+'</small><br><b>Resposta: '+x.answer+'</b><p>'+x.why+'</p></article>').join(''):'<p>Veja as 12 respostas explicadas em um relatório opcional. Acesso por 7 dias neste navegador a partir da tentativa.</p>'+btn('Desbloquear por US$ 9,99','pay()'))+'<div id="status" role="status"></div><br>'+btn('Voltar ao início','home()','link')+'</section>';main.focus()
+main.innerHTML='<section class="panel"><small>SEU RESULTADO</small><h1>'+r.total+' <em>de 12</em></h1><p>Você acertou '+Math.round(r.total/12*100)+'% das questões deste desafio.</p>'+(r.review?btn('Imprimir ou salvar PDF ↓','window.print()')+'<div class="meta">Escolha “Salvar como PDF” na janela de impressão. Use papel A4.</div>'+report(r):'<p>Veja as 12 respostas explicadas em um relatório em PDF com gráficos por área. Acesso por 7 dias neste navegador a partir da tentativa.</p>'+btn('Desbloquear por US$ 9,99','pay()'))+'<div id="status" role="status"></div><br>'+btn('Voltar ao início','home()','link')+'</section>';main.focus()
 }
 async function pay(){try{location.assign((await api('/create-checkout-session','POST',{})).url)}catch{document.querySelector('#status').textContent='Pagamento indisponível. Tente novamente.'}}
 async function check(n=0){

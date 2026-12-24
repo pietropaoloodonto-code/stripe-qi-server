@@ -88,4 +88,7 @@ test('offline quiz navigation and scoring',async()=>{
   for(const q of require('./quiz').items)await run('choose('+q[4]+');next()');
   assert.match(main.innerHTML,/12 <em>de 12/);
   assert.match(main.innerHTML,/Revisão comentada/);
+  assert.equal(main.innerHTML.match(/class="sheet"/g).length,5);
+  assert.equal(main.innerHTML.match(/Sua escolha/g).length,12);
+  assert.ok(!main.innerHTML.includes('undefined'));
 });
