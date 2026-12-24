@@ -16,7 +16,9 @@ main{min-height:calc(100svh - 172px);display:flex;align-items:center;padding:52p
 
 @media print{.book em{background:none}.book .sheet:nth-child(2) .track{margin:4px 0 8px;height:5px}.book .sheet:nth-child(2) .grid{margin:12px 0}.book .sheet:last-of-type .day{padding:10px 0}.book .sheet:last-of-type .day p{font-size:14px}.book .sheet:first-child{animation:none}}
 @media(min-width:761px){.intro h1 em{font-size:.85em}}
-select{background:#17132e;color:white;border:1px solid #7664a3;border-radius:9px;padding:7px}#test{position:absolute;top:98px;left:7%;color:#e4bcff;font:12px monospace}main{padding-top:65px}.notice{margin-top:16px;font-size:14px}@media(max-width:650px){nav button:first-of-type{display:none}#test{top:78px}.intro{padding-top:30svh}}@media print{#test{display:none}}</style>
+select{background:#17132e;color:white;border:1px solid #7664a3;border-radius:9px;padding:7px}#test{position:absolute;top:98px;left:7%;color:#e4bcff;font:12px monospace}main{padding-top:65px}.notice{margin-top:16px;font-size:14px}@media(max-width:650px){nav button:first-of-type{display:none}#test{top:78px}.intro{padding-top:30svh}}@media print{#test{display:none}}
+.studio{margin:20px 0;background:#10102b;padding:16px;border:1px solid #7368bc;border-radius:20px;color:white}.studio summary{cursor:pointer;font-weight:700;line-height:1.55}.studio input,.studio select{padding:12px;border-radius:10px;background:#1a193c;color:white;width:100%;margin:6px 0 12px;border:1px solid #706cb5;font-size:16px}.take{background:radial-gradient(ellipse at 80% 90%,#8946ae,transparent 58%),linear-gradient(135deg,#103760,#181435);border-radius:18px;margin:16px auto;padding:18px;width:min(100%,305px);aspect-ratio:4/5;display:flex;flex-direction:column;justify-content:space-between;overflow-wrap:anywhere}.take strong{font-size:1.24rem;line-height:1.25}.take progress{accent-color:#83ffe1;width:100%}.studio .row{display:grid;grid-template-columns:1fr 1fr;gap:6px}.studio button{padding:6px;min-height:44px;font-size:14px;overflow-wrap:anywhere;white-space:normal;min-width:0}@media print{.studio{display:none!important}}
+</style>
 <canvas aria-hidden="true"></canvas><header><button class="brand" onclick="if(!checking&&confirm('Sair do teste? Suas respostas serão descartadas.'))reset()"><svg width="26" height="34" viewBox="0 0 26 34" fill="none" stroke-width="3" stroke-linecap="round"><path stroke="#d089ff" d="M4 3C4 17 22 17 22 31M6 6H20M6 28H20"/><path stroke="#9187ff" d="M22 3C22 17 4 17 4 31M9 11H17M9 23H17"/></svg>Creator<b>DNA</b></button><nav><select aria-label="Idioma / Language" onchange="change(this.value)"><option>PT</option><option>EN</option><option>ES</option></select><button onclick="info()">Como funciona</button><button class="round" id="motion"></button></nav></header>
 <main tabindex="-1"></main><footer>© Creator DNA<button onclick="info()">Teste e privacidade ↗</button></footer><dialog><h3>Como funciona</h3><p></p><form method="dialog"><button class="cta">OK</button></form></dialog><div id="test"></div><script>
 const live=__LIVE__,mail=__MAIL__;
@@ -24,7 +26,7 @@ const lang='__LANG__',T=__WORDS__,[topics,style,archetypes]=__DATA__;
 document.querySelector('select').value=lang.toUpperCase();document.querySelector('dialog p').textContent=T[44];document.querySelector('#test').textContent=T[43];
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),motion=document.querySelector('#motion');
 let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,angle=.3,w,h,last=0;
-function draw(){
+function draw(){if(!(w>0&&h>0))return;
 ctx.clearRect(0,0,w,h);const mobile=innerWidth<=760,R=Math.min(w*.21,h*.2),len=Math.hypot(w,h),points=[];
 ctx.save();ctx.translate(w*(mobile?.5:.53),h*.51);ctx.rotate(mobile?.97:.48);
 ctx.globalCompositeOperation='lighter';
