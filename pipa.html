@@ -131,6 +131,34 @@ function access(){
  try{if(localStorage.getItem('loveRef'))return ' <button onclick="recover()">'+t('Consultar compra|Check purchase|Consultar compra')+'</button>'}catch{}
  return ''
 }
+function reveal(){
+ if(typeof HTMLDialogElement==='undefined'||matchMedia('(prefers-reduced-motion: reduce)').matches||prepaid||premium)return
+ const score=Math.round(100-answers.slice(0,15).reduce((s,v,i)=>s+Math.abs(v-answers[i+15]),0)*100/30)
+ const dialog=document.createElement('dialog')
+ dialog.style.cssText='border:0;background:#090719;color:white;text-align:center;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;margin:0'
+ dialog.innerHTML='<canvas style="position:absolute;inset:0;width:100%;height:100%;max-height:none;pointer-events:none"></canvas><div style="position:absolute;inset:10% 4%;display:flex;flex-direction:column;align-items:center;justify-content:space-between"><small style="letter-spacing:.3em">LOVE MATCH / 02</small><div style="text-shadow:0 0 18px #170729"><b style="font-size:clamp(48px,11vw,104px)"></b><div></div></div><button>'+t('Ver resultado|See result|Ver resultado')+' →</button></div>'
+ main.append(dialog);dialog.showModal()
+ const c=dialog.querySelector('canvas'),ctx=c.getContext('2d'),label=dialog.querySelector('b'),start=performance.now()
+ dialog.querySelector('button').onclick=()=>dialog.close()
+ dialog.onclose=()=>{dialog.remove();main.focus({preventScroll:true})}
+ function frame(now){
+ if(!dialog.open||!dialog.isConnected)return
+ const w=c.clientWidth,h=c.clientHeight,r=Math.min(w,h)*.021,u=Math.min(1,(now-start)/3200),k=u*u*(3-2*u)
+ if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+ ctx.clearRect(0,0,w,h);ctx.globalCompositeOperation='lighter'
+ for(let j=0;j<950;j++){
+ const a=j*2.39996,b=j*7.31+now*.001,side=j%2?1:-1,depth=1+.09*Math.cos(b)
+ const x=16*Math.sin(a)**3,y=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))
+ const X=w/2+(1-k)*(side*w*.37+Math.cos(b)*r*7)+k*r*x*depth,Y=h*.46+(1-k)*Math.sin(b)*h*.38+k*r*y*depth
+ ctx.fillStyle=side>0?'#ff4b91':'#4688ff'
+ ctx.globalAlpha=.24+.29*(1+Math.sin(b));ctx.beginPath();ctx.arc(X,Y,1+.85*Math.cos(b),0,7);ctx.fill()
+ }
+ label.textContent=u<.4?'01 + 02':Math.round(score*Math.max(0,(u-.4)/.6))+'%'
+ label.nextElementSibling.textContent=u<.4?t('Duas perspectivas|Two perspectives|Dos perspectivas'):t('Afinidade nas 15 escolhas|Alignment across 15 choices|Afinidad en 15 elecciones')
+ if(now-start<4750)requestAnimationFrame(frame);else dialog.close()
+ }
+ requestAnimationFrame(frame)
+}
 function result(){
 let scores=topics.map((_,k)=>Math.round(100-100/6*[0,1,2].reduce((s,i)=>s+Math.abs(answers[k*3+i]-answers[k*3+i+15]),0)))
 let low=scores.indexOf(Math.min(...scores)),high=scores.indexOf(Math.max(...scores))
@@ -146,7 +174,7 @@ else if(love&&phase){
 if(n===30)main.innerHTML=result()
 else if(n===15&&phase===1)main.innerHTML='<div class="panel"><small>Love Match / 02</small><h1>'+t('Passe o aparelho para a outra pessoa.|Pass the device to your partner.|Pasa el dispositivo a la otra persona.')+'</h1><p>'+t('As primeiras respostas estão ocultas. Agora é a vez da pessoa 2.|The first answers are hidden. Player 2 goes next.|Las primeras respuestas están ocultas. Turno de la persona 2.')+'</p><button class="cta" onclick="phase=2;render()">'+t('Começar|Start|Empezar')+' →</button></div>'
 else{let [a,b]=t(ends[i]).split(';')
-main.innerHTML='<div class="panel"><div class="row"><small>'+t('Pessoa|Player|Persona')+' 0'+phase+' / '+t(topics[Math.floor(i/3)])+'</small>'+(i+1)+' / 15</div><progress value="'+(i+1)+'" max="15"></progress><h1>'+t(qs[i])+'</h1>'+shuffled(n,3).map((j,pos)=>'<button class="choice" onclick="answers.push('+j+');render()"><small>0'+(pos+1)+'</small>　'+[a,t(middle[i]),b][j]+'</button>').join('')+(i?'<button onclick="answers.pop();render()">← '+t('Voltar|Back|Volver')+'</button>':'')+'</div>'}
+main.innerHTML='<div class="panel"><div class="row"><small>'+t('Pessoa|Player|Persona')+' 0'+phase+' / '+t(topics[Math.floor(i/3)])+'</small>'+(i+1)+' / 15</div><progress value="'+(i+1)+'" max="15"></progress><h1>'+t(qs[i])+'</h1>'+shuffled(n,3).map((j,pos)=>'<button class="choice" onclick="answers.push('+j+');render();if(answers.length===30)reveal()"><small>0'+(pos+1)+'</small>　'+[a,t(middle[i]),b][j]+'</button>').join('')+(i?'<button onclick="answers.pop();render()">← '+t('Voltar|Back|Volver')+'</button>':'')+'</div>'}
 }else{
 const data=[['Creator DNA','https://creator.madebypipa.com/?lang='+lang(),'O que postar primeiro? Descubra um nicho e saia com uma ideia de conteúdo.|What should you post first? Find a niche and a content idea.|¿Qué publicar primero? Encuentra un nicho y una idea de contenido.','#b9a3ff','14.99'],['NEXO','https://nexo.madebypipa.com/quiz?lang='+lang(),'Desafie seu raciocínio com 30 questões visuais.|Challenge your reasoning with 30 visual questions.|Desafía tu razonamiento con 30 preguntas visuales.','#83eaff','9.99'],['Love Match','https://nexo.madebypipa.com/made-by-pipa?lang='+lang()+'#love','Onde vocês combinam? Respondam em dupla e descubram cinco pontos de conversa.|Where do you click? Take turns and find five things to talk about.|¿En qué coinciden? Respondan por turnos y descubran cinco temas para conversar.','#ffa2c6','6.99']]
 main.innerHTML='<div class="hero"><div><small>'+ (love?t('Grátis ・ 2 pessoas ・ 1 aparelho|Free ・ 2 people ・ 1 device|Gratis ・ 2 personas ・ 1 dispositivo'):t('Estúdio digital / 03 experiências|Digital studio / 03 experiences|Estudio digital / 03 experiencias'))+'</small><h1>'+(love?'Love <em>Match</em>':t('O que faz de<br>você <em>você?</em>|What makes<br>you <em>you?</em>|¿Qué te hace<br>ser <em>tú?</em>'))+'</h1><p>'+(love?t('Como seria a noite perfeita para cada um? Respondam a 15 perguntas por pessoa. O resumo é grátis e o plano de encontros é opcional (US$ 6,99). As respostas ficam só nesta página e são apagadas ao recarregar.|Take turns answering 15 questions each. Free summary and optional date plan (US$6.99). Answers stay on this page and disappear on reload.|Respondan por turnos 15 preguntas cada uno. Resumen gratis y plan de citas opcional (US$ 6,99). Las respuestas se borran al recargar y no salen de esta página.'):t('Escolha um teste e veja seu resultado grátis. Só pague se quiser o relatório completo.|Choose a quiz and see your result for free. Pay only if you want the full report.|Elige un test y mira tu resultado gratis. Paga solo si quieres el informe completo.'))+'</p>'+(love?'<button class="cta" onclick="start()">'+t('Começar a dois|Play together|Empezar juntos')+' →</button>'+access():'<a class="cta" href="#apps">'+t('Explorar aplicativos|Explore apps|Explorar aplicaciones')+' ↓</a>')+'</div><canvas aria-hidden="true" width="1000" height="800"></canvas></div>'+(love?'':'<section id="apps">'+data.map(([name,url,desc,c,price],i)=>'<article style="--c:'+c+'"><div class="row"><small>0'+(i+1)+' / 03</small>↗</div>'+mark(i)+'<h2><a href="'+url+'">'+name+'</a></h2><p>'+t(desc)+'</p><b>'+(price?t('Teste grátis · PDF opcional|Free test · Optional PDF|Test gratis · PDF opcional')+' US$ '+price:t('Grátis · PDF incluído|Free · PDF included|Gratis · PDF incluido'))+'</b></article>').join('')+'</section>')

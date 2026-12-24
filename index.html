@@ -20,7 +20,8 @@ body{background:#f5f6fa;color:#13183d}header{border:0;padding:24px 0}header stro
 }
 @media screen and (max-width:760px){.hero{grid-template-columns:1fr;gap:25px;padding:14px 0 26px}.hero h1{font-size:clamp(43px,12vw,60px)}.hero p{font-size:16px;margin-bottom:20px}.demo{padding:22px 6%}.grid9{max-width:222px}.hero .pick{width:49px;height:49px}header{padding:12px 0}.hero .meta{font-size:13px}.demo .row{font-size:10px}}
 </style>
-<header></header><div id="sandbox" style="text-align:center;color:#344bdf;font-weight:600"></div><main id="main" tabindex="-1"></main><footer></footer><dialog></dialog><script>
+<header></header><div id="sandbox" style="text-align:center;color:#344bdf;font-weight:600"></div><main id="main" tabindex="-1"></main><footer></footer><dialog></dialog><style>
+.nxlab{display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(112deg,#101632,#242967);color:white;border-radius:20px;padding:16px 20px;margin:10px 0 18px;text-align:left}.nxcopy{font-size:15px;line-height:1.4}.nxcopy small,.nxcopy span{color:#9ddffd;display:block;font-size:11px;letter-spacing:.04em}.nxcopy span{margin:4px 0 8px}.nxlab button{padding:0;background:#ffffff10;color:white;border:1px solid #ffffff38;border-radius:10px;min-height:42px;cursor:pointer}.nxlab .nxuse{font-size:13px;padding:6px 12px;font-weight:700}.nxlab button:disabled{opacity:.48;cursor:default}.nxpad{display:grid;flex:none;width:116px;grid-template-columns:1fr 1fr;gap:5px}.nxpad button{font-size:18px;min-height:48px}.nxpad svg{width:35px;height:35px;background:white;border-radius:7px}.nxpad button[aria-pressed=true],.nxpad button:hover{background:#75e4ff;color:#121633;box-shadow:0 0 14px #42ceff60}.nxpad.dial{width:154px;height:154px;position:relative;border-radius:50%;background:radial-gradient(circle,#7ef5fc 2%,transparent 3% 30%,#ffffff21 31%,transparent 32% 51%,#ffffff33 52%,transparent 54%)}.dial button{position:absolute;transform:translate(-50%,-50%);width:39px;min-height:39px;border-radius:50%;font-size:23px}.nxlab button:focus-visible{outline:3px solid #ffbd68}@media(max-width:480px){.nxlab{padding:12px;flex-wrap:wrap;justify-content:center}.nxcopy{font-size:14px;flex:1;min-width:110px}}@media print{.nxlab{display:none}}</style><script>
 const isLive=false;
 const support='__SUPPORT__';
 const questions=__QUESTIONS__;
@@ -166,14 +167,45 @@ function shuffled(k,n){
  }
  return ordersUI[k]
 }
-function start(){ordersUI={};pulse('start');step=0;answers=[];render()}
+const nxText=s=>s.split('|')[lang]
+let drafts={}
+function labValue(){return drafts[step]??questions[step][3][answers[step]]}
+function experiment(v,focus){
+ if(busy)return
+ drafts[step]=v
+ render()
+ main.querySelector('#'+focus)?.focus({preventScroll:true})
+}
+function applyPiece(){
+ const i=questions[step][3].indexOf(labValue())
+ if(i>=0)choose(i)
+}
+function sandbox(options){
+ const v=labValue(),grid=options.every(x=>x.startsWith('@g')),radar=options.every(x=>x.startsWith('@r')),id=options.indexOf(v)
+ let slots=grid?[1,2,4,8]:radar?[0,1,2,3,4,5,6,7]:shuffled(step,4)
+ const num=Number(v?.slice(2)||0)
+ const controls=slots.map((x,i)=>{
+ const key=grid?'@g'+(num^x):radar?'@r'+x:options[x]
+ const marked=grid?!!(num&x):radar?v==='@r'+x:v===key
+ const pos=radar?'style="left:'+ (50+37*Math.sin(x*Math.PI/4))+'%;top:'+(50-37*Math.cos(x*Math.PI/4))+'%"':''
+ return '<button type="button" id="nx'+i+'" '+pos+' aria-pressed="'+marked+'" aria-label="'+(grid?nxText('Casa|Cell|Casilla')+' '+(i+1):radar?x*45+'°':nxText('Opção|Option|Opción')+' '+'ABCD'[i])+'" onclick="experiment(\''+key+'\',\'nx'+i+'\')">'+(radar?'•':grid?marked?'●':'○':draw(key,true))+'</button>'
+ }).join('')
+ const instruction=grid?'Acenda as casas para montar uma peça.|Light up cells to build a tile.|Activa las casillas para crear una ficha.':radar?'Toque em uma posição do radar.|Tap a position on the radar.|Toca una posición en el radar.':'Encaixe cada alternativa na sequência.|Try each choice in the sequence.|Prueba cada opción en la secuencia.'
+ return '<div class="nxlab"><div class="nxcopy"><small>'+nxText('LABORATÓRIO|WORKBENCH|LABORATORIO')+'</small><div>'+nxText(instruction)+'</div><span role="status">'+nxText(id<0?'Explore sem alterar a resposta.|Explore without changing your answer.|Explora sin cambiar tu respuesta.':'Prévia|Preview|Vista previa')+(id<0?'':' · '+'ABCD'[shuffled(step,4).indexOf(id)])+'</span><button class="nxuse" '+(id<0?'disabled':'')+' onclick="applyPiece()">'+nxText('Usar peça|Use choice|Usar opción')+' →</button></div><div class="nxpad '+(grid?'cells':radar?'dial':'')+'">'+controls+'</div></div>'
+}
+function tryPattern(p,options){
+ const v=labValue()
+ if(!v||!p.includes('?'))return draw(p)
+ return draw(p.replace('?',v.replace('@','')))
+}
+function start(){drafts={};ordersUI={};pulse('start');step=0;answers=[];render()}
 function render(){
 view='quiz';if(step===10)pulse('third');if(step===20)pulse('twoThirds');let [category,titles,prompt,options]=questions[step],title=titles[lang],area=tr('l'+Math.floor(step/10))+' · '+tr('a'+category);
-main.innerHTML='<section class="panel"><div class="stagebar">'+[0,1,2].map(i=>'<span class="'+(i===Math.floor(step/10)?'now':'')+'">'+tr('l'+i)+'</span>').join('')+'</div><div class="row"><small>'+area.toUpperCase()+'</small><b>'+(step+1)+' / 30</b></div><progress value="'+(step+1)+'" max="30"></progress><h2>'+title+'</h2><div class="prompt '+(category===2?'':'big')+'">'+draw(prompt)+'</div><div class="options '+(category===0?'big':'')+'">'+shuffled(step,4).map((i,pos)=>btn(draw(options[i],true),'choose('+i+')',answers[step]===i?'selected':'').replace('<button','<button aria-pressed="'+(answers[step]===i)+'" data-letter="'+'ABCD'[pos]+'"')).join('')+'</div><div class="row">'+btn('← '+tr('back'),'back()','link')+btn(step===29?tr('finish'):tr('next')+' →','next()')+'</div><div role="alert"></div></section>';
+main.innerHTML='<section class="panel"><div class="stagebar">'+[0,1,2].map(i=>'<span class="'+(i===Math.floor(step/10)?'now':'')+'">'+tr('l'+i)+'</span>').join('')+'</div><div class="row"><small>'+area.toUpperCase()+'</small><b>'+(step+1)+' / 30</b></div><progress value="'+(step+1)+'" max="30"></progress><h2>'+title+'</h2><div class="prompt '+(category===2?'':'big')+'">'+tryPattern(prompt,options)+'</div>'+(prompt.includes('?')?sandbox(options):'')+'<div class="options '+(category===0?'big':'')+'">'+shuffled(step,4).map((i,pos)=>btn(draw(options[i],true),'choose('+i+')',answers[step]===i?'selected':'').replace('<button','<button aria-pressed="'+(answers[step]===i)+'" data-letter="'+'ABCD'[pos]+'"')).join('')+'</div><div class="row">'+btn('← '+tr('back'),'back()','link')+btn(step===29?tr('finish'):tr('next')+' →','next()')+'</div><div role="alert"></div></section>';
 
-main.querySelectorAll('button')[5].disabled=answers[step]===undefined||busy;
+main.querySelectorAll('.options button, .options + .row button')[5].disabled=answers[step]===undefined||busy;
 }
-function choose(i){if(!busy){answers[step]=i;render();main.querySelectorAll('button')[shuffled(step,4).indexOf(i)].focus()}}
+function choose(i){if(!busy){delete drafts[step];answers[step]=i;render();main.querySelectorAll('.options button')[shuffled(step,4).indexOf(i)].focus()}}
 function back(){if(!busy){if(step){step--;render()}else home()}}
 async function api(path,method='GET',body){
 let r=await fetch(path,{method,headers:{'X-Attempt':attempt,'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -183,7 +215,7 @@ async function next(){
 if(busy||answers[step]===undefined)return;
 if(step<29){step++;render();main.focus();return}
 busy=true;render();
-try{let r=offline?offline(answers):await api('/attempt','POST',{answers,payment:prepaid?payment:null});pulse('finish');show(r)}catch{main.querySelector('[role=alert]').textContent=tr('error');main.querySelectorAll('button')[5].disabled=false}finally{busy=false}
+try{let r=offline?offline(answers):await api('/attempt','POST',{answers,payment:prepaid?payment:null});pulse('finish');show(r)}catch{main.querySelector('[role=alert]').textContent=tr('error');main.querySelectorAll('.options + .row button')[1].disabled=false}finally{busy=false}
 }
 function report(r){
  const head=n=>'<div class="row cap"><strong>nexo</strong><small>'+tr('report')+' · '+n+' / 11</small></div>';
