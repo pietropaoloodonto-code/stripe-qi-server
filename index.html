@@ -19,9 +19,25 @@ body{background:#f5f6fa;color:#13183d}header{border:0;padding:24px 0}header stro
 .demo:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#b2acff40 1px,transparent 1px);background-size:20px 20px;pointer-events:none}.demo>*{position:relative}.demo .row{font-size:12px;letter-spacing:1.5px;font-weight:700;color:#cbc8ff}.demo .row span{color:#8aebc8}.grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;width:min(80%,285px);margin:22px auto}.grid9>div{border-radius:16px;background:#ffffff12;border:1px solid #ffffff18;aspect-ratio:1;display:grid;place-items:center}.grid9 svg{width:72%}.grid9>div:last-child{background:#ffffff08;border:2px dashed #9b92ff;color:#d6d0ff;font-size:32px}.picks{display:flex;justify-content:center;gap:12px}.hero .pick{border-radius:15px;background:#fff;padding:4px;width:60px;height:60px;display:grid;place-items:center}.pick:hover,.pick:focus-visible{transform:translateY(-4px);outline:3px solid #9e95ff}.demo .answer{font-size:16px;margin:8px 0 17px;font-weight:600}.features article{background:white;border:1px solid #e6e7f0;border-radius:20px;padding:22px}.features small{color:#5942d6}.features b{font-size:20px;letter-spacing:-.6px}.features article:before{content:"";float:right;width:36px;height:36px;border-radius:50%;background:#bcb2ff}.features article:nth-child(2):before{background:#ffab92;border-radius:8px;transform:rotate(45deg);width:30px;height:30px}.features article:last-child:before{background:#65d4af;clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0}.panel{margin-top:26px}.panel h2{font-weight:700;line-height:1.12}progress{accent-color:#5842ec}.options button.selected{background:#ebe7ff;border-color:#5842ec}.options button:hover{border-color:#5842ec}
 }
 @media screen and (max-width:760px){.hero{grid-template-columns:1fr;gap:25px;padding:14px 0 26px}.hero h1{font-size:clamp(43px,12vw,60px)}.hero p{font-size:16px;margin-bottom:20px}.demo{padding:22px 6%}.grid9{max-width:222px}.hero .pick{width:49px;height:49px}header{padding:12px 0}.hero .meta{font-size:13px}.demo .row{font-size:10px}}
-</style>
+</style><style>.pdfGuide{margin:16px 0;padding:14px;border:1px solid currentColor;border-radius:14px;text-align:left;line-height:1.45;font-size:15px;overflow-wrap:anywhere;width:100%;box-sizing:border-box}.pdfGuide summary{cursor:pointer;font-weight:700}.pdfGuide a{color:inherit;text-decoration:underline;user-select:all}.pdfGuide p{font-size:15px}@media print{.pdfGuide{display:none!important}}</style>
 <header></header><div id="sandbox" style="text-align:center;color:#344bdf;font-weight:600"></div><main id="main" tabindex="-1"></main><footer></footer><dialog></dialog><style>
 .nxlab{display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(112deg,#101632,#242967);color:white;border-radius:20px;padding:16px 20px;margin:10px 0 18px;text-align:left}.nxcopy{font-size:15px;line-height:1.4}.nxcopy small,.nxcopy span{color:#9ddffd;display:block;font-size:11px;letter-spacing:.04em}.nxcopy span{margin:4px 0 8px}.nxlab button{padding:0;background:#ffffff10;color:white;border:1px solid #ffffff38;border-radius:10px;min-height:42px;cursor:pointer}.nxlab .nxuse{font-size:13px;padding:6px 12px;font-weight:700}.nxlab button:disabled{opacity:.48;cursor:default}.nxpad{display:grid;flex:none;width:116px;grid-template-columns:1fr 1fr;gap:5px}.nxpad button{font-size:18px;min-height:48px}.nxpad svg{width:35px;height:35px;background:white;border-radius:7px}.nxpad button[aria-pressed=true],.nxpad button:hover{background:#75e4ff;color:#121633;box-shadow:0 0 14px #42ceff60}.nxpad.dial{width:154px;height:154px;position:relative;border-radius:50%;background:radial-gradient(circle,#7ef5fc 2%,transparent 3% 30%,#ffffff21 31%,transparent 32% 51%,#ffffff33 52%,transparent 54%)}.dial button{position:absolute;transform:translate(-50%,-50%);width:39px;min-height:39px;border-radius:50%;font-size:23px}.nxlab button:focus-visible{outline:3px solid #ffbd68}@media(max-width:480px){.nxlab{padding:12px;flex-wrap:wrap;justify-content:center}.nxcopy{font-size:14px;flex:1;min-width:110px}}@media print{.nxlab{display:none}}</style><script>
+function samplePdf(){
+ const i=lang
+ return '<p><a style="color:inherit;text-decoration:underline" target="_blank" rel="noopener" href="/sample/nexo/'+['pt','en','es'][i]+'">'+['Ver amostra do PDF','Preview the PDF','Ver muestra del PDF'][i]+'</a></p>'
+}
+async function downloadBook(cert=false){
+ const i=lang,locale=['pt','en','es'][i]
+ try{
+ const name=person||""
+ if(name===null)return
+ const headers={'Content-Type':'application/json','x-document':cert?'cert':'report','x-pdf-name':encodeURIComponent(name.slice(0,55)),'x-pdf-lang':locale}
+ headers['X-Attempt']=attempt;const r=await fetch('/results',{headers})
+ if(!r.ok||!r.headers.get('content-type')?.includes('application/pdf'))throw Error()
+ const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=(cert?'NEXO-Cert':'nexo')+'-'+locale+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ }catch{alert(['Não foi possível baixar. Recupere seu acesso e tente novamente.','Download failed. Recover access and try again.','No se pudo descargar. Recupera el acceso e inténtalo de nuevo.'][i])}
+}
+
 const isLive=false;
 const support='__SUPPORT__';
 const questions=__QUESTIONS__;
@@ -72,8 +88,8 @@ item2:'Desempenho por área e nível~Results by category and level~Resultados po
 item3:'Certificado de conclusão com seu nome~Personalized certificate of completion~Certificado de finalización con tu nombre',
 terms:'Compra e privacidade~Purchase and privacy~Compra y privacidad',
 support:'Suporte e reembolsos~Support and refunds~Soporte y reembolsos',
-charge:'Pagamento único pelo Stripe. Impostos aplicáveis aparecem no checkout. Salve os PDFs neste navegador em até 7 dias após o pagamento.~One payment via Stripe. Applicable taxes appear at checkout. Save your PDFs in this browser within 7 days of purchase.~Pago único por Stripe. Los impuestos aplicables se muestran al pagar. Guarda tus PDF en este navegador durante los 7 días posteriores al pago.',
-private:'A PIPAs oferece este desafio recreativo. O NEXO guarda respostas e referências de pagamento durante os 7 dias de acesso, com limpeza horária. Um cookie protege o resultado. O nome do certificado fica no navegador. O Stripe processa o pagamento e os dados do comprador.~PIPAs offers this recreational challenge. NEXO stores answers and payment references for the 7-day access period with hourly cleanup. A cookie protects your result. The certificate name stays in your browser. Stripe handles payment and customer data.~PIPAs ofrece este desafío recreativo. NEXO guarda las respuestas y referencias de pago durante los 7 días de acceso, con limpieza cada hora. Una cookie protege el resultado. El nombre del certificado queda en el navegador. Stripe procesa el pago y los datos del comprador.',
+charge:'Pagamento único pelo Stripe. Impostos aplicáveis aparecem no checkout. Salve os PDFs neste navegador em até 30 dias após o pagamento.~One payment via Stripe. Applicable taxes appear at checkout. Save your PDFs in this browser within 30 days of purchase.~Pago único por Stripe. Los impuestos aplicables se muestran al pagar. Guarda tus PDF en este navegador durante los 30 días posteriores al pago.',
+private:'A PIPAs oferece este desafio recreativo. O NEXO guarda respostas e referências de pagamento durante os 30 dias de acesso, com limpeza horária. Um cookie protege o resultado. O nome do certificado fica no navegador. O Stripe processa o pagamento e os dados do comprador.~PIPAs offers this recreational challenge. NEXO stores answers and payment references for the 30-day access period with hourly cleanup. A cookie protects your result. The certificate name stays in your browser. Stripe handles payment and customer data.~PIPAs ofrece este desafío recreativo. NEXO guarda las respuestas y referencias de pago durante los 30 días de acceso, con limpieza cada hora. Una cookie protege el resultado. El nombre del certificado queda en el navegador. Stripe procesa el pago y los datos del comprador.',
 care:'Para solicitar ajuda ou reembolso, informe a data e o e-mail da compra. Nunca envie dados do cartão.~For help or a refund request, include the purchase date and email. Never send card details.~Para solicitar ayuda o reembolso, indica la fecha y el correo de compra. Nunca envíes datos de tarjeta.',
 hold:'Se já pagou, não pague de novo. Verifique no navegador original ou fale com o suporte.~If you already paid, do not pay again. Check in your original browser or contact support.~Si ya pagaste, no vuelvas a pagar. Usa el navegador original o contacta con soporte.',
 again:'Acessar meu relatório~Open my report~Acceder a mi informe',
@@ -108,7 +124,7 @@ name:'Nome no certificado~Name on certificate~Nombre en el certificado',local:'O
 cert:'Certificado de conclusão~Certificate of completion~Certificado de finalización',certbtn:'Certificado em PDF~Certificate PDF~Certificado en PDF',
 done:'concluiu o desafio de raciocínio Nexo com 30 questões em três níveis de dificuldade.~completed the Nexo reasoning challenge with 30 questions across three difficulty levels.~completó el desafío de razonamiento Nexo con 30 preguntas en tres niveles de dificultad.',
 home:'Voltar ao início~Back to home~Volver al inicio',pay:'Comprar os dois PDFs · US$ 9,99~Buy both PDFs · US$9.99~Comprar ambos PDF · US$ 9,99',
-offer:'Relatório com 30 explicações e certificado personalizado. Acesso por sete dias neste navegador a partir da tentativa.~Get 30 explanations and a personalized certificate. Access lasts seven days from your attempt in this browser.~Informe con 30 explicaciones y certificado personalizado. Acceso durante siete días desde tu intento en este navegador.',
+offer:'Relatório com 30 explicações e certificado personalizado. Acesso por 30 dias após o pagamento.~Get 30 explanations and a personalized certificate. Access lasts 30 days from payment.~Informe con 30 explicaciones y certificado personalizado. Acceso durante 30 días desde el pago.',
 error:'Não foi possível concluir. Tente novamente.~Could not complete this step. Please try again.~No se pudo completar. Inténtalo otra vez.',
 wait:'Confirmando pagamento…~Confirming payment…~Confirmando el pago…',retry:'Verificar novamente~Check again~Volver a comprobar',resume:'Retomar pagamento~Resume checkout~Retomar pago',
 o:'círculo~circle~círculo',s:'quadrado~square~cuadrado',t:'triângulo~triangle~triángulo',d:'losango~diamond~rombo',
@@ -246,7 +262,7 @@ function rename(value){
  document.querySelector('#certButton').disabled=!value.trim()
 }
 function printDoc(isCert){
- if(isCert&&!person.trim())return;
+ if(isCert&&!person.trim())return; if(!offline)return downloadBook(isCert);
  document.body.classList.toggle('certOnly',isCert);
  document.title='Nexo - '+tr(isCert?'cert':'report');
  window.print()
@@ -258,7 +274,7 @@ function show(r){
    try{localStorage.setItem('nexo-paid',attempt);history.replaceState(null,'','/quiz?checkout=returned&id='+attempt+'&lang='+['pt','en','es'][lang])}catch{}
    prepaid=false;payment=null;
  }
- main.innerHTML='<section class="panel"><small>'+tr('result')+'</small><h1>'+r.total+' <em>/ 30</em></h1><p>'+Math.round(r.total/30*100)+'% '+tr('rate')+'</p>'+(r.review?'<article><label for="person">'+tr('name')+'</label><input id="person" autocomplete="off" maxlength="64" oninput="rename(this.value)"><div class="actions">'+btn(tr('report')+' PDF ↓','printDoc(false)')+'<button id="certButton" onclick="printDoc(true)">'+tr('certbtn')+' ↓</button></div><div class="meta">'+tr('local')+'</div></article>'+report(r)+certificate(r):r.checkoutDisabled?'<p>'+tr('pending')+'</p>':'<article class="deal"><small>NEXO / PDF</small><p>'+ (r.total===30?['Você acertou todas. Compare sua estratégia com as soluções passo a passo.','Perfect score. Compare your strategy with the worked solutions.','Pleno de aciertos. Compara tu estrategia con las soluciones.'][lang]:['Para revisar','To review','Para repasar'][lang]+' · '+(30-r.total)+' / 30')+'</p><h2>'+tr('details')+'</h2><ul>'+[1,2,3].map(i=>'<li>'+tr('item'+i)+'</li>').join('')+'</ul><p>'+tr('charge')+'</p>'+btn(tr('pay'),'pay()')+'</article>')+'<div id="status" role="status"></div><br>'+btn(tr('home'),'home()','link')+'</section>';
+ main.innerHTML='<section class="panel"><small>'+tr('result')+'</small><h1>'+r.total+' <em>/ 30</em></h1><p>'+Math.round(r.total/30*100)+'% '+tr('rate')+'</p>'+(r.review?'<article><label for="person">'+tr('name')+'</label><input id="person" autocomplete="off" maxlength="64" oninput="rename(this.value)"><div class="actions">'+btn(tr('report')+' PDF ↓','printDoc(false)')+'<button id="certButton" onclick="printDoc(true)">'+tr('certbtn')+' ↓</button></div>'+pdfGuide('nexo',lang)+'<div class="meta">'+tr('local')+'</div></article>'+report(r)+certificate(r):r.checkoutDisabled?'<p>'+tr('pending')+'</p>':'<article class="deal"><small>NEXO / PDF</small><p>'+ (r.total===30?['Você acertou todas. Compare sua estratégia com as soluções passo a passo.','Perfect score. Compare your strategy with the worked solutions.','Pleno de aciertos. Compara tu estrategia con las soluciones.'][lang]:['Para revisar','To review','Para repasar'][lang]+' · '+(30-r.total)+' / 30')+'</p><h2>'+tr('details')+'</h2><ul>'+[1,2,3].map(i=>'<li>'+tr('item'+i)+'</li>').join('')+'</ul><p>'+tr('charge')+'</p>'+samplePdf()+btn(tr('pay'),'pay()')+'</article>')+'<div id="status" role="status"></div><br>'+btn(tr('home'),'home()','link')+'</section>';
  if(r.review){document.querySelector('#person').value=person;rename(person)}
  main.focus()
 }
@@ -289,4 +305,16 @@ async function verifyReturn(n=0){
 }
 if(payment){try{const n=Number(sessionStorage.getItem('nexo-language'));if([0,1,2].includes(n))lang=n}catch{}}
 chromeUI();
-if(!offline&&payment)verifyReturn();else if(!offline&&location.search.includes('checkout=returned'))check();else if(!offline&&location.search.includes('checkout=cancelled'))cancelled();else home();</script></html>
+if(!offline&&payment)verifyReturn();else if(!offline&&location.search.includes('checkout=returned'))check();else if(!offline&&location.search.includes('checkout=cancelled'))cancelled();else home();
+function pdfGuide(product,i){
+ const ua=typeof navigator==='object'?navigator.userAgent||'':''
+ const embedded=/instagram|tiktok|musical_ly|bytedance|bytelocale|trill|FBAN|FBAV|; wv\)|line\/|GSA\//i.test(ua)||(/iPhone|iPad/.test(ua)&&/AppleWebKit/.test(ua)&&!/Safari|CriOS|FxiOS/.test(ua))
+ const mobile=embedded||/Android|iPhone|iPad|Mobile/i.test(ua)
+ if(!mobile)return ''
+ const l=['pt','en','es'][i]||'pt',t=(a,b,c)=>[a,b,c][i]||a
+ const url=product==='creator'?'https://creator.madebypipa.com/?lang='+l:'https://nexo.madebypipa.com/recover?product='+product+'&lang='+l
+ const intro=embedded?t('Este navegador pode bloquear a impressão. Abra o menu ⋯ e escolha Safari ou Chrome.','Printing may be blocked here. Open the ⋯ menu and choose Safari or Chrome.','Este navegador puede bloquear la impresión. Abre el menú ⋯ y elige Safari o Chrome.'):''
+ const steps=t('No iPhone, amplie a prévia com dois dedos e toque em Compartilhar → Salvar em Arquivos. No Android, escolha Salvar como PDF na impressora.','On iPhone, spread two fingers on the preview, then Share → Save to Files. On Android, select Save as PDF as the printer.','En iPhone, amplía la vista previa con dos dedos y pulsa Compartir → Guardar en Archivos. En Android, selecciona Guardar como PDF como impresora.')
+ return '<details class="pdfGuide" '+(embedded?'open':'')+'><summary>'+t('Como guardar o PDF no celular','Save the PDF on your phone','Guardar el PDF en el móvil')+'</summary><p>'+intro+' '+steps+'</p><p>'+t('Se a compra não aparecer, abra este endereço no navegador e use Recuperar relatório com o e-mail da compra. Não compre novamente.','If your purchase is missing, open this address in your browser and recover the report with your checkout email. Do not pay again.','Si no ves tu compra, abre esta dirección en el navegador y recupera el informe con el correo de compra. No vuelvas a pagar.')+'</p><a href="'+url+'">'+url+'</a></details>'
+}
+</script></html>

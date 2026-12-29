@@ -4,9 +4,25 @@
 nav,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:10px}nav,footer{padding:22px 0;border-bottom:1px solid #ffffff23}footer{margin-top:44px;border-top:1px solid #ffffff23;font-size:13px;color:#b0b1cc}a{color:inherit;text-decoration:none}nav a{font:bold 21px Arial;letter-spacing:-1px}nav i{display:inline-block;background:linear-gradient(130deg,#fff,var(--c),#886bff);width:24px;height:25px;clip-path:polygon(0 30%,100% 0,68% 100%,51% 51%,20% 90%,41% 45%);vertical-align:middle;margin-right:7px}button,select,.cta{display:inline-block;cursor:pointer;border:1px solid #ffffff38;border-radius:32px;color:inherit;background:#121221;font:600 15px Arial;padding:15px 23px}select{padding:9px;font-size:13px}.cta{background:var(--c);color:#0d0b1b;border:none}.hero{display:grid;grid-template-columns:55% 45%;align-items:center;padding:40px 0}canvas{width:100%;aspect-ratio:1.24}small{font:12px monospace;color:var(--c);letter-spacing:1.6px;text-transform:uppercase}h1,h2{font-size:clamp(48px,6vw,90px);line-height:1.01;letter-spacing:-.065em;margin:22px 0}em{font-style:normal;color:var(--c)}p{color:#bcbcd2;max-width:49ch;margin:15px 0 25px}section{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}article{border:1px solid #ffffff25;background:linear-gradient(145deg,#ffffff09,transparent),#0f101d;border-radius:23px;padding:26px;display:flex;flex-direction:column}article svg{width:100%;height:110px;color:var(--c);filter:drop-shadow(0 0 13px currentColor)}article p{flex:1}h2{font-size:36px;margin:12px 0 0}article b{color:var(--c);font-size:14px}article:has(a:hover),button:hover,.cta:hover{border-color:var(--c);filter:brightness(1.2)}article{position:relative}article a:after{content:"";position:absolute;inset:0}.panel{max-width:690px;margin:7vh auto}.panel h1{font-size:clamp(32px,5vw,54px)}.choice{display:block;text-align:left;width:100%;margin:11px 0;border-radius:14px;padding:19px}.choice:hover{background:#402038}progress{width:100%;accent-color:var(--c);height:10px}.line{margin:17px 0}main:focus{outline:none}
 @media(max-width:760px){section,.hero{grid-template-columns:1fr}.hero{padding:24px 0}canvas{grid-row:1;max-height:200px;width:min(100%,248px);margin:auto}h1{margin:12px 0}article{padding:21px}.panel{margin:32px auto}}
 @page{size:A4;margin:14mm}@media print{body,body.love{background:white;color:black;--c:#772352}p,footer{color:#333}button,select,.cta{display:none}.panel{margin:10px auto}.line{break-inside:avoid;margin:23px 0}.line p{margin:8px 0}h2{font-size:23px}h1{font-size:34px!important}article,footer{display:none}nav{padding:0 0 8px}body.love .panel{width:100%;max-width:100%;margin:10px auto;padding:0}body.love .line{margin:12px 0;padding:8px 0 0;border-top:1px solid #dfcdd6}body.love p,body.love b{font-size:11pt;line-height:1.35;margin:5px 0}body.love h1{margin:8px 0}body.love h2{font-size:16pt;margin:4px 0}}
-</style>
+</style><style>.pdfGuide{margin:16px 0;padding:14px;border:1px solid currentColor;border-radius:14px;text-align:left;line-height:1.45;font-size:15px;overflow-wrap:anywhere;width:100%;box-sizing:border-box}.pdfGuide summary{cursor:pointer;font-weight:700}.pdfGuide a{color:inherit;text-decoration:underline;user-select:all}.pdfGuide p{font-size:15px}@media print{.pdfGuide{display:none!important}}</style>
 <nav><a href="#home"><i></i>Made by Pipa</a><select aria-label="Idioma"><option>PT</option><option>EN</option><option>ES</option></select></nav><main tabindex="-1"></main><footer>© Made by Pipa <span>Creator DNA ・ NEXO ・ Love Match</span></footer>
 <script>
+function samplePdf(){
+ const i=sel.selectedIndex
+ return '<p><a style="color:inherit;text-decoration:underline" target="_blank" rel="noopener" href="/sample/love/'+['pt','en','es'][i]+'">'+['Ver amostra do PDF','Preview the PDF','Ver muestra del PDF'][i]+'</a></p>'
+}
+async function downloadBook(cert=false){
+ const i=sel.selectedIndex,locale=['pt','en','es'][i]
+ try{
+ const name=prompt(['Nomes do casal','Your names','Nombres de la pareja'][i])
+ if(name===null)return
+ const headers={'Content-Type':'application/json','x-document':cert?'cert':'report','x-pdf-name':encodeURIComponent(name.slice(0,55)),'x-pdf-lang':locale}
+ const r=await fetch('/love/report',{method:'POST',headers,body:JSON.stringify({ref:premium.ref})})
+ if(!r.ok||!r.headers.get('content-type')?.includes('application/pdf'))throw Error()
+ const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=(cert?'NEXO-Cert':'love')+'-'+locale+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ }catch{alert(['Não foi possível baixar. Recupere seu acesso e tente novamente.','Download failed. Recover access and try again.','No se pudo descargar. Recupera el acceso e inténtalo de nuevo.'][i])}
+}
+
 const main=document.querySelector('main'),sel=document.querySelector('select'),langs=['pt','en','es']
 sel.selectedIndex=Math.max(0,langs.indexOf(new URLSearchParams(location.search).get('lang')||navigator.language.slice(0,2)))
 const t=s=>s.split('|')[sel.selectedIndex],lang=()=>langs[sel.selectedIndex]
@@ -73,13 +89,107 @@ function shuffled(k,n){
  }
  return ordersUI[k]
 }
-function start(){ordersUI={};pulse('start');phase=1;answers=[];render()}
+let pair=null,inviteCode='',shareURL='',pairTimer=0,pairSending=false,showScore=false
+
+function pairPanel(title,copy,buttons){
+ scrollTo(0,0)
+ document.body.className='love'
+ main.innerHTML='<div class="panel"><small>LOVE MATCH   /   MADE BY PIPA</small><h1>'+t(title)+'</h1><p>'+t(copy)+'</p>'+buttons+'<p role="alert" id="pairError"></p><button onclick="leavePair()">'+t('Voltar ao início|Back home|Volver al inicio')+'</button></div>'
+}
+function leavePair(){clearTimeout(pairTimer);pair=null;shareURL='';inviteCode='';showScore=false;history.replaceState(null,'',location.pathname+'?lang='+lang()+'#love');reset()}
+function action(label,fn){return '<button class="cta" onclick="'+fn+'">'+t(label)+'</button> '}
+const pairReady=false
+function modes(){
+ if(!pairReady)return action('Juntos · 1 aparelho|Together · 1 device|Juntos · 1 dispositivo','start()')
+ let saved;try{saved=localStorage.getItem('pairRef')}catch{}
+ return action('Juntos · 1 aparelho|Together · 1 device|Juntos · 1 dispositivo',"choosePair('together')")+
+ action('À distância · convite|Long distance · invite|A distancia · invitación',"choosePair('distance')")+
+ action('Dar de presente · US$ 6,99|Send a gift · US$6.99|Regalar · US$ 6,99',"choosePair('gift')")+
+ (saved?action('Retomar nosso teste|Resume our test|Continuar la prueba','resumePair()'):'')
+}
+function choosePair(mode){
+ pairPanel(mode==='gift'?'Presente para dois|A gift for two|Regalo para dos':mode==='distance'?'Cada um no seu celular|Two phones, one test|Cada uno en su móvil':'No mesmo aparelho|On one device|En un dispositivo',
+ mode==='gift'?'Pague uma vez por vocês dois. Depois, responda e envie o convite. Concluam e baixem o PDF em até 30 dias após o pagamento.|Pay once for both. Then answer and send the invitation. Finish and download within 30 days of payment.|Paga una vez por ambos. Responde y envía la invitación. Terminen y descarguen en 30 días desde el pago.':
+ 'Resumo grátis. O relatório de 12 páginas custa US$ 6,99 por casal e fica disponível por 30 dias após o pagamento. Concluam o teste em 7 dias.|Free summary. One US$6.99 payment unlocks the 12-page report for 30 days. Complete the test in 7 days.|Resumen gratis. Un pago de US$ 6,99 da acceso al informe de 12 páginas durante 30 días. Completen la prueba en 7 días.',
+ '<p>'+t('As respostas ficam temporariamente no servidor até o cálculo. Só as cinco notas ficam no relatório. Use um aparelho de confiança.|Answers stay on the server until scoring. Only five scores appear in the report. Use a trusted device.|Las respuestas se guardan hasta el cálculo. Solo las cinco notas aparecen en el informe. Usa un dispositivo de confianza.')+'</p>'+samplePdf()+action(mode==='gift'?'Pagar US$ 6,99|Pay US$6.99|Pagar US$ 6,99':'Concordo e quero começar|Agree and start|Acepto y quiero empezar',"newPair('"+mode+"')"))
+}
+async function pairCall(path,body={}){
+ const r=await post(path,{ref:pair?.ref,...body})
+ if(!r.ok)throw Error(String(r.status))
+ return r.json()
+}
+async function guarded(fn){
+ if(pairSending)return
+ pairSending=true
+ try{await fn()}catch(e){
+ const msg=e.message==='410'?'Teste perto de expirar. Inicie outro para comprar.|This test is about to expire. Start another to purchase.|La prueba está por caducar. Inicia otra para comprar.':e.message==='503'?'Pagamento indisponível. Nenhuma cobrança iniciada.|Payment unavailable. No charge started.|Pago no disponible. No se inició ningún cobro.':e.message==='409'?'Convite já utilizado ou ação em andamento. Se o outro já abriu o pagamento, aguarde a confirmação.|Invitation used or action in progress. If your partner started checkout, wait for confirmation.|Invitación usada o acción en curso. Si tu pareja abrió el pago, espera la confirmación.':'Não foi possível continuar. Confira a conexão e use o navegador original.|Unable to continue. Check your connection and use the original browser.|No se pudo continuar. Revisa la conexión y usa el navegador original.'
+ const el=document.querySelector('#pairError')
+ if(el)el.textContent=t(msg);else alert(t(msg))
+ }finally{pairSending=false}
+}
+function rememberPair(data){
+ pair=data;inviteCode=''
+ localStorage.setItem('pairRef',pair.ref)
+ localStorage.setItem('loveLang',lang())
+ history.replaceState(null,'',location.pathname+'?lang='+lang()+'#pair='+pair.ref)
+}
+function newPair(mode){guarded(async()=>{rememberPair(await pairCall('new',{mode,lang:lang()}));if(mode==='gift'){pairScreen();await payPair()}else pairScreen()})}
+function joinPair(){guarded(async()=>{rememberPair(await pairCall('join',{code:inviteCode}));pairScreen()})}
+function resumePair(ref=localStorage.getItem('pairRef')){
+ phase=0;answers=[];premium=null;clearTimeout(pairTimer)
+ pairPanel('Retomando…|Resuming…|Recuperando…','Use o navegador original.|Use the original browser.|Usa el navegador original.','')
+ guarded(async()=>{rememberPair(await pairCall('state',{ref}));pairScreen()})
+}
+async function payPair(){const data=await pairCall('checkout');pulse('checkout');location.assign(data.url)}
+function sendPair(){guarded(async()=>{const data=await pairCall('answer',{answers});answers=[];phase=0;pair=data;pulse('finish');if(!pair.scores&&!pair.joined){try{shareURL=(await pairCall('invite')).url}catch{}}pairScreen()})}
+function makeLink(){guarded(async()=>{shareURL=(await pairCall('invite')).url;pairScreen()})}
+async function shareLink(){
+ try{if(navigator.share)return await navigator.share({title:'Love Match',text:t('Vamos descobrir nossa afinidade?|Discover our match?|¿Descubrimos nuestra afinidad?'),url:shareURL})
+ await navigator.clipboard.writeText(shareURL);document.querySelector('#pairError').textContent=t('Link copiado|Link copied|Enlace copiado')}catch{document.querySelector('#pairLink')?.select()}
+}
+function watchPair(){
+ clearTimeout(pairTimer)
+ const ref=pair.ref
+ pairTimer=setTimeout(async()=>{
+ if(!pair||pair.ref!==ref||premium)return
+ try{if(!document.hidden){
+ const next=await pairCall('state')
+ if(!pair||pair.ref!==ref||premium)return
+ if(next.paid!==pair.paid||next.joined!==pair.joined||!!next.scores!==!!pair.scores){pair=next;return pairScreen()}
+ }}catch(e){if(e.message==='401')return leavePair()}
+ if(pair?.ref===ref&&!premium)watchPair()
+ },5500)
+}
+function pairScreen(){
+ clearTimeout(pairTimer)
+ if(pair.mode==='gift'&&!pair.paid){
+ pairPanel('Presente para dois|Gift for two|Regalo para dos','Uma compra libera os dois acessos. Após o pagamento, responda e envie o convite.|One purchase unlocks both. After payment, answer and send your invitation.|Una compra para ambos. Tras el pago, responde y envía la invitación.',action('Pagar US$ 6,99|Pay US$6.99|Pagar US$ 6,99','guarded(payPair)'));watchPair();return
+ }
+ if(!pair.submitted){document.body.className='love';return start()}
+ if(!pair.scores){
+ const buttons=pair.joined?'':shareURL?'<input readonly id="pairLink" style="width:100%;padding:14px;margin-bottom:16px" onclick="this.select()">'+action('Compartilhar convite|Share invitation|Compartir invitación','shareLink()'):action('Criar novo link|Create a fresh link|Crear nuevo enlace','makeLink()')
+ pairPanel(pair.joined?'Convite aceito|Invitation accepted|Invitación aceptada':'Convide seu par|Invite your partner|Invita a tu pareja',pair.joined?'Aguardando as respostas. Pode voltar usando Retomar neste navegador.|Waiting for answers. Resume later in this browser.|Esperando respuestas. Puedes volver desde este navegador.':'Envie em particular. O primeiro aceite usa o convite. Um link novo substitui o anterior. Volte neste navegador para ver o resultado.|Send privately. First acceptance claims the invitation. A fresh link replaces the last. Return in this browser for results.|Envíalo en privado. Solo se acepta una vez. Un enlace nuevo sustituye al anterior. Vuelve en este navegador.',buttons)
+ if(shareURL&&!pair.joined)document.querySelector('#pairLink').value=shareURL
+ watchPair();return
+ }
+ const score=Math.round(pair.scores.reduce((a,b)=>a+b,0)*100/30)
+ const focus=pair.scores.indexOf(Math.min(...pair.scores))
+ if(pair.paid)localStorage.setItem('loveRef',pair.ref)
+ pairPanel(score+'%',tips[focus],topics.map((x,i)=>'<p>'+t(x)+' · '+Math.round(pair.scores[i]*100/6)+'%</p>').join('')+(pair.paid?action('Abrir relatório dos dois|Open shared report|Abrir informe para ambos','recover()'):'<p>'+t('Uma única compra libera os dois acessos por 30 dias.|Pay once for both for 30 days.|Un pago para ambos durante 30 días.')+'</p>'+samplePdf()+action('Liberar por US$ 6,99|Unlock for US$6.99|Desbloquear por US$ 6,99','guarded(payPair)')))
+ if(!showScore){showScore=true;reveal(score)}
+ if(!pair.paid)watchPair()
+}
+function inviteScreen(){
+ pairPanel('Um convite para você|An invitation for you|Una invitación para ti','Responda a 15 perguntas. O casal verá só as notas, nunca as respostas individuais. Ao aceitar, este navegador fica vinculado ao convite. Confira quem enviou antes de aceitar.|Answer 15 questions. Both see scores only, never individual answers. Accepting links this browser to the invitation. Check the sender first.|Responde 15 preguntas. Ambos verán las notas, nunca las respuestas individuales. Al aceptar vinculas este navegador. Comprueba quién te invitó.',action('Aceitar e responder|Accept and answer|Aceptar y responder','joinPair()'))
+}
+
+function start(){ordersUI={};pulse('start');phase=pair?.role==='guest'?2:1;answers=[];render()}
 let premium=null,prepaid='',busy=false,run=0
 const points=()=>topics.map((_,k)=>6-[0,1,2].reduce((s,i)=>s+Math.abs(answers[k*3+i]-answers[k*3+i+15]),0))
 const post=async(path,data)=>fetch('/love/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
 function offer(){
 const focus=points().indexOf(Math.min(...points()))
-return '<article><small>Love Match Premium</small><p>'+t('Primeiro encontro sugerido|Suggested first date|Primera cita sugerida')+' · '+t(topics[focus])+'</p><h2>'+t('Transformem o resultado em cinco encontros|Turn your results into five dates|Conviertan el resultado en cinco citas')+'</h2><p>'+t('Um plano para cada tema, com perguntas e atividades na ordem das suas prioridades. Salve em PDF pela impressão. Pagamento único. Apenas as cinco pontuações e o idioma são enviados ao pedir o relatório. Acesso por 7 dias neste navegador. Os dois concordam?|Get five activities and conversation prompts in priority order. Print to PDF. One payment. Only the five scores and language are submitted for the report. Access for 7 days in this browser. Do you both agree?|Cinco actividades y preguntas por orden de prioridad. Imprime en PDF. Pago único. Solo se envían las cinco puntuaciones y el idioma. Acceso por 7 días en este navegador. ¿Ambos aceptan?')+'</p><button class="cta" onclick="buyReport(this)">'+(prepaid?t('Abrir relatório pago|Open paid report|Abrir informe pagado'):t('Comprar por US$ 6,99|Buy for US$ 6.99|Comprar por US$ 6,99'))+'</button><span role="alert"></span></article><br>'}
+return '<article><small>Love Match Premium</small><p>'+t('Primeiro encontro sugerido|Suggested first date|Primera cita sugerida')+' · '+t(topics[focus])+'</p><h2>'+t('Transformem o resultado em cinco encontros|Turn your results into five dates|Conviertan el resultado en cinco citas')+'</h2><p>'+t('Um plano para cada tema, com perguntas e atividades na ordem das suas prioridades. Baixe o PDF de 12 páginas. Pagamento único. Apenas as cinco pontuações e o idioma são enviados ao pedir o relatório. Acesso por 30 dias neste navegador. Os dois concordam?|Get five activities and conversation prompts in priority order. Download the 12-page PDF. One payment. Only the five scores and language are submitted for the report. Access for 30 days in this browser. Do you both agree?|Cinco actividades y preguntas por orden de prioridad. Descarga el PDF de 12 páginas. Pago único. Solo se envían las cinco puntuaciones y el idioma. Acceso por 30 días en este navegador. ¿Ambos aceptan?')+'</p>' +samplePdf()+'<button class="cta" onclick="buyReport(this)">'+(prepaid?t('Abrir relatório pago|Open paid report|Abrir informe pagado'):t('Comprar por US$ 6,99|Buy for US$ 6.99|Comprar por US$ 6,99'))+'</button><span role="alert"></span></article><br>'}
 async function buyReport(btn){
  if(busy)return
  busy=true;btn.disabled=true
@@ -96,7 +206,7 @@ async function buyReport(btn){
 }
 function paid(){
  const {plan,scores}=premium
- return '<div class="panel"><small>Love Match Premium / Made by Pipa</small><h1>'+Math.round(scores.reduce((a,b)=>a+b)*100/30)+'% · '+t('Plano a dois|Your date plan|Plan en pareja')+'</h1><p>'+t('Comecem pelos temas com mais diferenças. Se as notas empatarem, escolham pela curiosidade. Afinidade mede preferências de hoje, não o futuro do casal.|Start with the biggest differences. Break ties by curiosity. Scores reflect preferences today, not your future.|Empiecen por las mayores diferencias. En empate elijan por curiosidad. La afinidad refleja preferencias actuales, no el futuro.')+'</p><button class="cta" onclick="print()">'+t('Imprimir / Salvar PDF|Print / Save PDF|Imprimir / Guardar PDF')+'</button>'+plan.map(({i,points,activity,prompt},j)=>'<div class="line"><small>0'+(j+1)+' / 05</small><h2>'+t(topics[i])+' · '+Math.round(points*100/6)+'%</h2><p>'+t(points<3?'Alternem quem decide.|Take turns choosing.|Alternen quién decide.':points<5?'Procurem um meio-termo.|Find a middle ground.|Busquen un punto medio.':'Transformem uma preferência em ritual.|Make a preference a ritual.|Conviertan una preferencia en ritual.')+' '+t(activity)+'</p><b>'+t(prompt)+'</b></div>').join('')+'<button onclick="reset()">'+t('Fechar relatório|Close report|Cerrar informe')+'</button></div>'}
+ return '<div class="panel"><small>Love Match Premium / Made by Pipa</small><h1>'+Math.round(scores.reduce((a,b)=>a+b)*100/30)+'% · '+t('Plano a dois|Your date plan|Plan en pareja')+'</h1><p>'+t('Comecem pelos temas com mais diferenças. Se as notas empatarem, escolham pela curiosidade. Afinidade mede preferências de hoje, não o futuro do casal.|Start with the biggest differences. Break ties by curiosity. Scores reflect preferences today, not your future.|Empiecen por las mayores diferencias. En empate elijan por curiosidad. La afinidad refleja preferencias actuales, no el futuro.')+'</p><button class="cta" onclick="downloadBook()">'+t('Baixar PDF|Download PDF|Descargar PDF')+'</button>'+pdfGuide('love',sel.selectedIndex)+plan.map(({i,points,activity,prompt},j)=>'<div class="line"><small>0'+(j+1)+' / 05</small><h2>'+t(topics[i])+' · '+Math.round(points*100/6)+'%</h2><p>'+t(points<3?'Alternem quem decide.|Take turns choosing.|Alternen quién decide.':points<5?'Procurem um meio-termo.|Find a middle ground.|Busquen un punto medio.':'Transformem uma preferência em ritual.|Make a preference a ritual.|Conviertan una preferencia en ritual.')+' '+t(activity)+'</p><b>'+t(prompt)+'</b></div>').join('')+'<button onclick="reset()">'+t('Fechar relatório|Close report|Cerrar informe')+'</button></div>'}
 async function recover(payment=''){
  const id=++run
  document.body.className='love'
@@ -108,20 +218,23 @@ async function recover(payment=''){
  if(!r.ok)break
  const data=await r.json()
  if(id!==run)return
- if(data.prepaid){prepaid=payment;sessionStorage.setItem('loveDirect',payment);reset();return}
+ if(data.pair)return resumePair(data.pair);if(data.prepaid){prepaid=payment;sessionStorage.setItem('loveDirect',payment);reset();return}
  premium=data;localStorage.setItem('loveRef',data.ref);sel.selectedIndex=langs.indexOf(data.lang);answers=[];render();return
  }
  }catch{}
  if(id!==run)return
- main.innerHTML='<div class="panel"><h2>'+t('Acesso ainda não confirmado|Access not confirmed yet|Acceso aún sin confirmar')+'</h2><p>'+t('Não pague de novo. Use o navegador original em até 7 dias. Se já pagou, guarde o recibo do Stripe.|Do not pay again. Use the original browser within 7 days. Keep your Stripe receipt.|No vuelvas a pagar. Usa el navegador original en 7 días. Guarda el recibo de Stripe.')+'</p><button id="retry">'+t('Consultar de novo|Check again|Consultar de nuevo')+'</button></div>'
+ main.innerHTML='<div class="panel"><h2>'+t('Acesso ainda não confirmado|Access not confirmed yet|Acceso aún sin confirmar')+'</h2><p>'+t('Não pague de novo. Use o navegador original em até 30 dias. Se já pagou, guarde o recibo do Stripe.|Do not pay again. Use the original browser within 30 days. Keep your Stripe receipt.|No vuelvas a pagar. Usa el navegador original en 30 días. Guarda el recibo de Stripe.')+'</p><button id="retry">'+t('Consultar de novo|Check again|Consultar de nuevo')+'</button></div>'
  document.querySelector('#retry').onclick=()=>recover(payment)
 }
 function init(){
+ const fragment=new URLSearchParams(location.hash.slice(1))
+ if(/^[0-9a-f]{64}$/.test(fragment.get('invite')||'')){inviteCode=fragment.get('invite');return inviteScreen()}
+ if(/^love_[0-9a-f]{32}$/.test(fragment.get('pair')||''))return resumePair(fragment.get('pair'))
  if(location.hostname==='stripe-qi-server-production.up.railway.app'&&location.hash==='#love'){location.replace('https://nexo.madebypipa.com/made-by-pipa'+location.search+'#love');return}
  if(location.hostname==='madebypipa.com'&&location.hash.startsWith('#love')){location.replace('https://nexo.madebypipa.com/made-by-pipa'+location.search+location.hash);return}
  if(new URLSearchParams(location.search).has('restored')&&location.hash==='#love'&&localStorage.getItem('loveRef')){history.replaceState(null,'',location.pathname+'#love');recover();return}
  let payment=new URLSearchParams(location.hash.slice(1)).get('payment')
- if(payment&&/^cs_live_[a-zA-Z0-9]{20,180}$/.test(payment)){
+ if(payment&&/^(?:cs_test_|claim_)[a-zA-Z0-9]{20,180}$/.test(payment)){
  history.replaceState(null,'',location.pathname+'#love')
  try{sel.selectedIndex=Math.max(0,langs.indexOf(localStorage.getItem('loveLang')))}catch{}
  recover(payment)
@@ -133,9 +246,9 @@ function access(){
  try{if(localStorage.getItem('loveRef'))return ' <button onclick="recover()">'+t('Consultar compra|Check purchase|Consultar compra')+'</button>'}catch{}
  return ''
 }
-function reveal(){
+function reveal(pairScore){
  if(typeof HTMLDialogElement==='undefined'||matchMedia('(prefers-reduced-motion: reduce)').matches||prepaid||premium)return
- const score=Math.round(100-answers.slice(0,15).reduce((s,v,i)=>s+Math.abs(v-answers[i+15]),0)*100/30)
+ const score=pairScore??Math.round(100-answers.slice(0,15).reduce((s,v,i)=>s+Math.abs(v-answers[i+15]),0)*100/30)
  const dialog=document.createElement('dialog')
  dialog.style.cssText='border:0;background:#090719;color:white;text-align:center;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;margin:0'
  dialog.innerHTML='<canvas style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas><div style="position:absolute;inset:10% 4%;display:flex;flex-direction:column;align-items:center;justify-content:space-between"><small style="letter-spacing:.3em">LOVE MATCH / 02</small><div style="text-shadow:0 0 18px #170729"><b style="font-size:clamp(48px,11vw,104px)"></b><div></div></div><button>'+t('Ver resultado|See result|Ver resultado')+' →</button></div>'
@@ -166,22 +279,38 @@ let scores=topics.map((_,k)=>Math.round(100-100/6*[0,1,2].reduce((s,i)=>s+Math.a
 let low=scores.indexOf(Math.min(...scores)),high=scores.indexOf(Math.max(...scores))
 return '<div class="panel"><small>Love Match / '+t('Relatório do casal|Couple report|Informe de pareja')+'</small><h1>'+Math.round(100-answers.slice(0,15).reduce((s,v,i)=>s+Math.abs(v-answers[i+15]),0)*100/30)+'% '+t('de afinidade|alignment|de afinidad')+'</h1><p>'+t('Cada resposta igual vale 2 pontos, a próxima vale 1 e a oposta vale 0. O percentual resume as preferências de hoje e não prevê o futuro da relação.|Each match earns 2 points, adjacent choices 1 and opposites 0. This reflects preferences today and cannot predict your future.|Cada coincidencia suma 2 puntos, opciones cercanas 1 y opuestas 0. Refleja preferencias de hoy y no predice el futuro.')+'</p>'+topics.map((v,i)=>'<div class="line"><div class="row"><b>'+t(v)+'</b>'+scores[i]+'%</div><progress max="100" value="'+scores[i]+'"></progress></div>').join('')+'<h2>'+t('Para experimentar|Try together|Para probar')+'</h2><p>'+(scores[low]!==scores[high]?t('Maior sintonia em |Most aligned in |Mayor afinidad en ')+t(topics[high])+'. ':'')+t(topics[low])+' — '+t(tips[low])+'</p>'+offer()+'<button onclick="reset()">'+t('Reiniciar teste|Restart quiz|Reiniciar test')+'</button></div>'}
 function render(){
-let love=location.hash==='#love',n=answers.length,i=n%15
+let love=!!pair||location.hash==='#love',n=answers.length,i=n%15
 document.body.className=love?'love':''
 document.documentElement.lang=lang()
 document.title=love?'Love Match · Made by Pipa':'Made by Pipa'
 if(love&&!premium&&!prepaid){if(!phase)pulse('visit');if(n===10)pulse('third');if(n===20)pulse('twoThirds');if(n===30)pulse('finish')}
 if(love&&premium)main.innerHTML=paid()
+else if(pair&&phase&&n===(pair.mode==='together'?30:15)){
+ pairPanel('Tudo pronto|Ready|Todo listo','Envie suas respostas para calcular a afinidade.|Submit your answers to calculate similarity.|Envía tus respuestas para calcular la afinidad.',action('Enviar respostas|Submit answers|Enviar respuestas','sendPair()')+'<button onclick="answers.pop();render()">← '+t('Voltar|Back|Volver')+'</button>')
+}
+else if(pair&&!phase)return pairScreen()
 else if(love&&phase){
 if(n===30)main.innerHTML=result()
 else if(n===15&&phase===1)main.innerHTML='<div class="panel"><small>Love Match / 02</small><h1>'+t('Passe o aparelho para a outra pessoa.|Pass the device to your partner.|Pasa el dispositivo a la otra persona.')+'</h1><p>'+t('As primeiras respostas estão ocultas. Agora é a vez da pessoa 2.|The first answers are hidden. Player 2 goes next.|Las primeras respuestas están ocultas. Turno de la persona 2.')+'</p><button class="cta" onclick="phase=2;render()">'+t('Começar|Start|Empezar')+' →</button></div>'
 else{let [a,b]=t(ends[i]).split(';')
-main.innerHTML='<div class="panel"><div class="row"><small>'+t('Pessoa|Player|Persona')+' 0'+phase+' / '+t(topics[Math.floor(i/3)])+'</small>'+(i+1)+' / 15</div><progress value="'+(i+1)+'" max="15"></progress><h1>'+t(qs[i])+'</h1>'+shuffled(n,3).map((j,pos)=>'<button class="choice" onclick="answers.push('+j+');render();if(answers.length===30)reveal()"><small>0'+(pos+1)+'</small>　'+[a,t(middle[i]),b][j]+'</button>').join('')+(i?'<button onclick="answers.pop();render()">← '+t('Voltar|Back|Volver')+'</button>':'')+'</div>'}
+main.innerHTML='<div class="panel"><div class="row"><small>'+t('Pessoa|Player|Persona')+' 0'+phase+' / '+t(topics[Math.floor(i/3)])+'</small>'+(i+1)+' / 15</div><progress value="'+(i+1)+'" max="15"></progress><h1>'+t(qs[i])+'</h1>'+shuffled(n,3).map((j,pos)=>'<button class="choice" onclick="answers.push('+j+');render();if(!pair&&answers.length===30)reveal()"><small>0'+(pos+1)+'</small>　'+[a,t(middle[i]),b][j]+'</button>').join('')+(i?'<button onclick="answers.pop();render()">← '+t('Voltar|Back|Volver')+'</button>':'')+'</div>'}
 }else{
 const data=[['Creator DNA','https://creator.madebypipa.com/?lang='+lang(),'O que postar primeiro? Descubra um nicho e saia com uma ideia de conteúdo.|What should you post first? Find a niche and a content idea.|¿Qué publicar primero? Encuentra un nicho y una idea de contenido.','#b9a3ff','14.99'],['NEXO','https://nexo.madebypipa.com/quiz?lang='+lang(),'Desafie seu raciocínio com 30 questões visuais.|Challenge your reasoning with 30 visual questions.|Desafía tu razonamiento con 30 preguntas visuales.','#83eaff','9.99'],['Love Match','https://nexo.madebypipa.com/made-by-pipa?lang='+lang()+'#love','Onde vocês combinam? Respondam em dupla e descubram cinco pontos de conversa.|Where do you click? Take turns and find five things to talk about.|¿En qué coinciden? Respondan por turnos y descubran cinco temas para conversar.','#ffa2c6','6.99']]
-main.innerHTML='<div class="hero"><div><small>'+ (love?t('Grátis ・ 2 pessoas ・ 1 aparelho|Free ・ 2 people ・ 1 device|Gratis ・ 2 personas ・ 1 dispositivo'):t('Estúdio digital / 03 experiências|Digital studio / 03 experiences|Estudio digital / 03 experiencias'))+'</small><h1>'+(love?'Love <em>Match</em>':t('O que faz de<br>você <em>você?</em>|What makes<br>you <em>you?</em>|¿Qué te hace<br>ser <em>tú?</em>'))+'</h1><p>'+(love?t('Como seria a noite perfeita para cada um? Respondam a 15 perguntas por pessoa. O resumo é grátis e o plano de encontros é opcional (US$ 6,99). As respostas ficam só nesta página e são apagadas ao recarregar.|Take turns answering 15 questions each. Free summary and optional date plan (US$6.99). Answers stay on this page and disappear on reload.|Respondan por turnos 15 preguntas cada uno. Resumen gratis y plan de citas opcional (US$ 6,99). Las respuestas se borran al recargar y no salen de esta página.'):t('Escolha um teste e veja seu resultado grátis. Só pague se quiser o relatório completo.|Choose a quiz and see your result for free. Pay only if you want the full report.|Elige un test y mira tu resultado gratis. Paga solo si quieres el informe completo.'))+'</p>'+(love?'<button class="cta" onclick="start()">'+t('Começar a dois|Play together|Empezar juntos')+' →</button>'+access()+(mailReady&&!prepaid?'<p><a href="/recover?product=love&lang='+lang()+'">'+t('Recuperar relatório por e-mail|Recover report by email|Recuperar informe por correo')+'</a></p>':''):'<a class="cta" href="#apps">'+t('Explorar aplicativos|Explore apps|Explorar aplicaciones')+' ↓</a>')+'</div><canvas aria-hidden="true" width="1000" height="800"></canvas></div>'+(love?'':'<section id="apps">'+data.map(([name,url,desc,c,price],i)=>'<article style="--c:'+c+'"><div class="row"><small>0'+(i+1)+' / 03</small>↗</div>'+mark(i)+'<h2><a href="'+url+'">'+name+'</a></h2><p>'+t(desc)+'</p><b>'+(price?t('Teste grátis · PDF opcional|Free test · Optional PDF|Test gratis · PDF opcional')+' US$ '+price:t('Grátis · PDF incluído|Free · PDF included|Gratis · PDF incluido'))+'</b></article>').join('')+'</section>')
+main.innerHTML='<div class="hero"><div><small>'+ (love?t('2 pessoas · 3 maneiras de jogar|2 people · 3 ways to play|2 personas · 3 formas de jugar'):t('Estúdio digital / 03 experiências|Digital studio / 03 experiences|Estudio digital / 03 experiencias'))+'</small><h1>'+(love?'Love <em>Match</em>':t('O que faz de<br>você <em>você?</em>|What makes<br>you <em>you?</em>|¿Qué te hace<br>ser <em>tú?</em>'))+'</h1><p>'+(love&&!pairReady?t('Respondam a 15 perguntas por pessoa no mesmo aparelho.|Answer 15 questions each on this device.|Respondan 15 preguntas cada uno en este dispositivo.'):love?t('15 perguntas para cada um. Respondam juntos, enviem um convite privado ou deem o teste de presente. Uma compra por casal.|15 questions each. Share a device, send a private invitation or give a gift. One purchase per couple.|15 preguntas por persona. Compartan dispositivo, envíen una invitación privada o hagan un regalo. Una compra por pareja.'):t('Escolha um teste e veja seu resultado grátis. Só pague se quiser o relatório completo.|Choose a quiz and see your result for free. Pay only if you want the full report.|Elige un test y mira tu resultado gratis. Paga solo si quieres el informe completo.'))+'</p>'+(love?(prepaid?'<button class="cta" onclick="start()">'+t('Começar a dois|Play together|Empezar juntos')+' →</button>':modes())+access()+(mailReady&&!prepaid?'<p><a href="/recover?product=love&lang='+lang()+'">'+t('Recuperar relatório por e-mail|Recover report by email|Recuperar informe por correo')+'</a></p>':''):'<a class="cta" href="#apps">'+t('Explorar aplicativos|Explore apps|Explorar aplicaciones')+' ↓</a>')+'</div><canvas aria-hidden="true" width="1000" height="800"></canvas></div>'+(love?'':'<section id="apps">'+data.map(([name,url,desc,c,price],i)=>'<article style="--c:'+c+'"><div class="row"><small>0'+(i+1)+' / 03</small>↗</div>'+mark(i)+'<h2><a href="'+url+'">'+name+'</a></h2><p>'+t(desc)+'</p><b>'+(price?t('Teste grátis · PDF opcional|Free test · Optional PDF|Test gratis · PDF opcional')+' US$ '+price:t('Grátis · PDF incluído|Free · PDF included|Gratis · PDF incluido'))+'</b></article>').join('')+'</section>')
 art(love)}
 main.focus({preventScroll:true});scrollTo(0,0);if(location.hash==='#apps')document.querySelector('section').scrollIntoView()}
-function reset(){run++;premium=null;phase=0;answers=[];render()}
-onhashchange=reset;sel.onchange=render;onpagehide=()=>{answers=[];phase=0};onpageshow=e=>{if(e.persisted)reset()};init()
+function reset(){if(pair){premium=null;return leavePair()}run++;premium=null;phase=0;answers=[];render()}
+onhashchange=reset;sel.onchange=()=>inviteCode?inviteScreen():render();onpagehide=()=>{answers=[];phase=0};onpageshow=e=>{if(e.persisted){if(pair)resumePair(pair.ref);else reset()}};init()
+
+function pdfGuide(product,i){
+ const ua=typeof navigator==='object'?navigator.userAgent||'':''
+ const embedded=/instagram|tiktok|musical_ly|bytedance|bytelocale|trill|FBAN|FBAV|; wv\)|line\/|GSA\//i.test(ua)||(/iPhone|iPad/.test(ua)&&/AppleWebKit/.test(ua)&&!/Safari|CriOS|FxiOS/.test(ua))
+ const mobile=embedded||/Android|iPhone|iPad|Mobile/i.test(ua)
+ if(!mobile)return ''
+ const l=['pt','en','es'][i]||'pt',t=(a,b,c)=>[a,b,c][i]||a
+ const url=product==='creator'?'https://creator.madebypipa.com/?lang='+l:'https://nexo.madebypipa.com/recover?product='+product+'&lang='+l
+ const intro=embedded?t('Este navegador pode bloquear a impressão. Abra o menu ⋯ e escolha Safari ou Chrome.','Printing may be blocked here. Open the ⋯ menu and choose Safari or Chrome.','Este navegador puede bloquear la impresión. Abre el menú ⋯ y elige Safari o Chrome.'):''
+ const steps=t('No iPhone, amplie a prévia com dois dedos e toque em Compartilhar → Salvar em Arquivos. No Android, escolha Salvar como PDF na impressora.','On iPhone, spread two fingers on the preview, then Share → Save to Files. On Android, select Save as PDF as the printer.','En iPhone, amplía la vista previa con dos dedos y pulsa Compartir → Guardar en Archivos. En Android, selecciona Guardar como PDF como impresora.')
+ return '<details class="pdfGuide" '+(embedded?'open':'')+'><summary>'+t('Como guardar o PDF no celular','Save the PDF on your phone','Guardar el PDF en el móvil')+'</summary><p>'+intro+' '+steps+'</p><p>'+t('Se a compra não aparecer, abra este endereço no navegador e use Recuperar relatório com o e-mail da compra. Não compre novamente.','If your purchase is missing, open this address in your browser and recover the report with your checkout email. Do not pay again.','Si no ves tu compra, abre esta dirección en el navegador y recupera el informe con el correo de compra. No vuelvas a pagar.')+'</p><a href="'+url+'">'+url+'</a></details>'
+}
 </script></html>

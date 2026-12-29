@@ -1,7 +1,9 @@
 FROM node:24-bookworm-slim
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci --omit=dev --ignore-scripts
-COPY . .
-USER node
-CMD ["node","sandbox.cjs"]
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts && mkdir /data && chown node:node /data
+COPY pairs.cjs book.cjs cognitive.cjs couple.cjs build.js server.js quiz.js index.html nexo.css pipa.html love.cjs recovery.cjs recover.html ./
+ENV NODE_ENV=production DB_PATH=/data/orders.sqlite PORT=3000
+COPY love-sandbox.cjs ./
+EXPOSE 3000
+CMD ["node","love-sandbox.cjs"]

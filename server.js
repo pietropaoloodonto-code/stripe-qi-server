@@ -1,3 +1,8 @@
+function deliverPdf(req,res,file,render){
+ const name=decodeURIComponent(req.get('x-pdf-name')||'').trim().slice(0,55)||'Made by Pipa'
+ const l=['pt','en','es'].indexOf(req.get('x-pdf-lang'))
+ return res.set('Cache-Control','private, no-store').attachment(file+'.pdf').type('application/pdf').send(render(l<0?0:l,name==='PIPA DEMO'?'Pipa':name))
+}
 function installFunnel(app,file,apps,allowed){
  const crypto=require('node:crypto'),sql=new (require('node:sqlite').DatabaseSync)(file)
  const verifier=crypto.createPublicKey({key:Buffer.from('MCowBQYDK2VwAyEALPsaMGwgkBA85WMQB2qrVbkOwC2CgJ7zb+q6AWtLiZ0=','base64'),type:'spki',format:'der'})
@@ -29,7 +34,7 @@ const price = 999;
 const digest = value => createHash('sha256').update(value).digest();
 const bearer = req => /^Bearer ([A-Za-z0-9_-]+)$/.exec(req.get('authorization'))?.[1] || '';
 
-function createApp(env, client, sendMail) {
+function createApp(env, client, sendMail, pairClient) {
   if(env.RAILWAY_PUBLIC_DOMAIN){
     env={APP_ORIGIN:'https://'+env.RAILWAY_PUBLIC_DOMAIN,
       QUIZ_SERVICE_KEY:randomBytes(32).toString('base64url'),...env};
@@ -61,9 +66,9 @@ function createApp(env, client, sendMail) {
     digest BLOB PRIMARY KEY, attempt TEXT, created INTEGER NOT NULL
   ); CREATE UNIQUE INDEX IF NOT EXISTS paid_attempt ON receipts(attempt)`);
   const purge = () => {
-    if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='love'").get())db.prepare("DELETE FROM love WHERE created<=?").run(Date.now()-7*day);
-    db.prepare('DELETE FROM receipts WHERE created <= ?').run(Date.now()-7*day);
-    db.prepare('DELETE FROM orders WHERE created <= ?').run(Date.now() - 7 * day);
+    if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='love'").get())db.prepare("DELETE FROM love WHERE created<=? OR (paid IS NULL AND created<=?)").run(Date.now()-30*day,Date.now()-7*day);
+    db.prepare('DELETE FROM receipts WHERE created <= ?').run(Date.now()-30*day);
+    db.prepare('DELETE FROM orders WHERE created <= ? OR (paid=0 AND created<=?)').run(Date.now()-30*day,Date.now()-7*day);
   };
   purge();
   const timer = setInterval(()=>{purge();recovery.clean()}, 3600000);
@@ -106,26 +111,28 @@ function createApp(env, client, sendMail) {
   const limit = n => rateLimit({ windowMs: 60000, limit: n, legacyHeaders: false });
   // The Payment Link only requires its own signing secret. No live API key.
   const love=require('./love.cjs');
-  const fulfillLove=love({app,db,limit,appOrigin,live});
+  const pairStripe=pairClient||(/^rk_live_[a-zA-Z0-9]+$/.test(env.LOVE_STRIPE_KEY||'')?new Stripe(env.LOVE_STRIPE_KEY,{timeout:10000,maxNetworkRetries:1}):null)
+  const fulfillLove=love({app,db,limit,appOrigin,live,stripe:pairStripe});
   const recovery=require('./recovery.cjs')(app,db,env,limit,appOrigin,sendMail);
-  const linkId=process.env.NEXO_LINK;
-  const buy=process.env.NEXO_BUY;
-  app.post('/webhook/live',express.raw({type:'application/json',inflate:false}),(req,res)=>{
+  const linkId='plink_1SIM9HAzw2Myu5SqgC8jKtKV';
+  const buy='/blocked';
+  app.post('/webhook/live',express.raw({type:'application/json',inflate:false}),async(req,res)=>{
     if(!liveSecret || liveSecret===secret)return res.sendStatus(503);
     let event;
     try{event=Stripe.webhooks.constructEvent(req.body,req.get('stripe-signature'),liveSecret)}
     catch{return res.sendStatus(400)}
     const s=event.data.object;
-    const expected=s.payment_link===love.link?699:price;
+    const pairPayment=fulfillLove.match(s)
+    const expected=pairPayment||s.payment_link===love.link?699:price;
     if(!['checkout.session.completed','checkout.session.async_payment_succeeded'].includes(event.type) ||
        event.livemode!==false || s.livemode!==false || s.object!=='checkout.session' ||
-       (s.payment_link!==linkId && s.payment_link!==love.link) || s.mode!=='payment' || s.payment_status!=='paid' ||
+       (!pairPayment && s.payment_link!==linkId && s.payment_link!==love.link) || s.mode!=='payment' || s.payment_status!=='paid' ||
        !/^cs_test_[A-Za-z0-9]+$/.test(s.id) || s.currency!=='usd' ||
        s.amount_subtotal!==expected || s.amount_total!==expected+(s.total_details?.amount_tax||0) ||
        s.total_details?.amount_discount || s.total_details?.amount_shipping) return res.sendStatus(200);
     const stamp=s.created*1000;
-    if(!Number.isFinite(stamp)||stamp<Date.now()-7*day||stamp>Date.now()+300000)return res.sendStatus(200);
-    if(fulfillLove(s,stamp)){recovery.remember(s,'love',stamp);return res.sendStatus(200);}
+    if(!Number.isFinite(stamp)||stamp<Date.now()-30*day||stamp>Date.now()+300000)return res.sendStatus(200);
+    if(fulfillLove(s,stamp,pairPayment)){await recovery.remember(s,'love',stamp,appOrigin(req));return res.sendStatus(200);}
     const ref=s.client_reference_id;
     const pending=typeof ref==='string' && /^nexo_[a-f0-9]{32}$/.test(ref)
       ?db.prepare('SELECT id FROM orders WHERE session=? AND paid=0').get(ref):null;
@@ -136,13 +143,17 @@ function createApp(env, client, sendMail) {
       if(saved.changes && pending)db.prepare('UPDATE orders SET paid=1,created=? WHERE id=?').run(stamp,pending.id);
       db.exec('COMMIT');
     }catch(err){db.exec('ROLLBACK');throw err}
-    recovery.remember(s,'nexo',stamp);
+    await recovery.remember(s,'nexo',stamp,appOrigin(req));
     res.sendStatus(200);
   });
   function receipt(req){
     const sid=req.body?.payment;
+    if(typeof sid==='string'&&/^claim_[a-f0-9]{64}$/.test(sid)){
+      const r=db.prepare('SELECT id FROM report_access WHERE token=? AND expiry>?').get(digest(sid).toString('hex'),Date.now())
+      return r&&db.prepare('SELECT * FROM receipts WHERE digest=? AND created>?').get(Buffer.from(r.id,'hex'),Date.now()-30*day)
+    }
     if(typeof sid!=='string'||!/^cs_test_[a-zA-Z0-9]{20,180}$/.test(sid))return null;
-    return db.prepare('SELECT * FROM receipts WHERE digest=? AND created>?').get(digest(sid),Date.now()-7*day);
+    return db.prepare('SELECT * FROM receipts WHERE digest=? AND created>?').get(digest(sid),Date.now()-30*day);
   }
   app.post('/purchase',limit(45),express.json({limit:'1kb'}),(req,res)=>{
     if(req.get('origin')!==appOrigin(req))return res.sendStatus(403);
@@ -165,11 +176,19 @@ function createApp(env, client, sendMail) {
   });
 
   const html = require('./build')().replace('const isLive=false;', 'const isLive='+live+';');
-  app.get('/healthz', (req,res)=>{
+  const pdfSamples=new Map()
+app.get('/sample/:product/:locale', (req,res)=>{
+ const {product,locale}=req.params,l=['pt','en','es'].indexOf(locale)
+ if(l<0||!['nexo','love'].includes(product))return res.sendStatus(404)
+ const key=product+locale
+ if(!pdfSamples.has(key))pdfSamples.set(key,product==='love'?require('./couple.cjs')([5,4,3,2,6],l,'PIPA DEMO'):require('./cognitive.cjs')(require('./quiz').score(Array(30).fill(1)),l,'PIPA DEMO'))
+ res.type('application/pdf').send(pdfSamples.get(key))
+})
+app.get('/healthz', (req,res)=>{
     db.prepare('SELECT 1 FROM orders LIMIT 1').get();
     res.json({status:'ok',stripeMode:live?'live':enabled?'test':'disabled'});
   });
-  app.get('/made-by-pipa',(req,res)=>res.send(require('node:fs').readFileSync(require('node:path').join(__dirname,'pipa.html'),'utf8').replace('const mailReady=false','const mailReady='+recovery.enabled)));
+  app.get('/made-by-pipa',(req,res)=>res.send(require('node:fs').readFileSync(require('node:path').join(__dirname,'pipa.html'),'utf8').replace('const pairReady=false','const pairReady='+Boolean(live&&pairStripe)).replace('const mailReady=false','const mailReady='+recovery.enabled)));
   app.get('/love',(req,res)=>res.redirect('/made-by-pipa#love'));
   app.get(['/', '/quiz'], (req,res)=>res.send(html.replace('const mailReady=false','const mailReady='+recovery.enabled)));
   app.post('/attempt', limit(15), express.json({limit:'2kb'}), (req,res)=>{
@@ -183,7 +202,7 @@ function createApp(env, client, sendMail) {
     const token=randomBytes(32).toString('base64url');
     db.prepare('INSERT INTO orders(id,token,result,created) VALUES(?,?,?,?)')
       .run(id,digest(token),JSON.stringify(result),Date.now());
-    res.cookie('__Host-nexo-'+id,token,{secure:true,httpOnly:true,sameSite:'lax',path:'/',maxAge:7*day});
+    res.cookie('__Host-nexo-'+id,token,{secure:true,httpOnly:true,sameSite:'lax',path:'/',maxAge:30*day});
     if(prepaid){
       db.prepare('UPDATE receipts SET attempt=? WHERE digest=? AND attempt IS NULL').run(id,prepaid.digest);
       db.prepare('UPDATE orders SET paid=1,created=? WHERE id=?').run(prepaid.created,id);
@@ -201,7 +220,7 @@ function createApp(env, client, sendMail) {
       token=(req.get('cookie')||'').split(/; */).find(c=>c.startsWith('__Host-nexo-'+id+'='))?.split('=')[1]||'';
     }
     const order = db.prepare('SELECT id,created,paid,session FROM orders WHERE (token=? OR (paid=1 AND id IN (SELECT id FROM report_access WHERE token=? AND expiry>?))) AND created>?')
-      .get(digest(token),digest(token).toString('hex'),Date.now(),Date.now()-7*day);
+      .get(digest(token),digest(token).toString('hex'),Date.now(),Date.now()-30*day);
     if (!order) return res.sendStatus(401);
     res.locals.order = order;
     next();
@@ -251,6 +270,7 @@ function createApp(env, client, sendMail) {
     const o = res.locals.order;
     if (!o.paid) return res.status(202).json({ status: 'pending' });
     const row = db.prepare('SELECT result FROM orders WHERE id=?').get(o.id);
+    if(req.get('x-document'))return deliverPdf(req,res,'NEXO',(l,name)=>require('./cognitive.cjs')(JSON.parse(row.result),l,name,req.get('x-document')==='cert'))
     res.json({ result: JSON.parse(row.result) });
   });
   app.use((err, req, res, next) => {
