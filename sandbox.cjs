@@ -35,16 +35,9 @@ async function start(){
  stripe=new (require('stripe'))(key)
  state.stage='configurando'
  const hook=async path=>{const w=await stripe.webhookEndpoints.create({url:base+path,enabled_events:['checkout.session.completed'],description:'PIPA QA TEMP '+domain});hooks.push(w.id);return w.secret}
- const n=await hook('/webhook/live'),d=await hook('/webhook')
- for(const [name,amount] of [['NEXO',999],['LOVE',699]]){
- const p=await stripe.prices.create({unit_amount:amount,currency:'usd',product_data:{name:'[QA] '+name}})
- const l=await stripe.paymentLinks.create({line_items:[{price:p.id,quantity:1}],after_completion:{type:'redirect',redirect:{url:base+'/approved'}}})
- ids.push(l.id);if(l.livemode||!l.url.startsWith('https://buy.stripe.com/test_'))throw Error()
- process.env[name+'_LINK']=l.id;process.env[name+'_BUY']=l.url
- }
- const nx=require('./server')({RAILWAY_PUBLIC_DOMAIN:domain,DB_PATH:':memory:',NEXO_LIVE:'1',NEXO_WEBHOOK_LIVE:n})
+ const d=await hook('/webhook')
  const dna=require('./dna-server.cjs')({CREATOR_DOMAIN:domain,CREATOR_STRIPE_TEST_KEY:key,CREATOR_WEBHOOK_SECRET:d})
- app.use((req,res,next)=>['/webhook','/checkout','/report'].includes(req.path)?dna(req,res,next):nx(req,res,next))
+ app.use(dna)
  state.stage='teste'
 }
 start().catch(async e=>{fail(e);await close().catch(fail)})

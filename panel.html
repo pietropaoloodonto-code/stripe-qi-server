@@ -16,7 +16,7 @@ const r=await post('/love/order',{scores:[3,2,5,4,6],lang:'pt'});id=r.ref;url=r.
 }else{
 const r=await post('/checkout',{answers:a,lang:'pt'});id=r.id;url=r.url
 }
-if(!/^https:\/\/(buy\.stripe\.com\/test_|checkout\.stripe\.com\/c\/pay\/cs_test_)/.test(url))throw Error('Bloqueado')
+if(p!=='CREATOR'||!id?.startsWith('cs_test_')||new URL(url).origin!=='https://checkout.stripe.com')throw Error('Bloqueado')
 localStorage.setItem(p,id);localStorage.setItem('last',p);location.assign(url)
 }catch(e){info.textContent=e.message}
 }
@@ -27,7 +27,7 @@ let r=p==='NEXO'?await post('/results',null,{'x-attempt':id}):p==='LOVE'?await p
 info.textContent=p+' OK '+(r.result?.review.length||r.plan?.length||(r.source+' '+r.html.length))
 }catch(e){info.textContent=p+' '+e.message}
 }
-for(let p of ['NEXO','LOVE','CREATOR'])for(let op of [run,read]){
+for(let p of ['CREATOR'])for(let op of [run,read]){
 let b=document.createElement('button');b.textContent=op.name+' '+p;b.onclick=()=>op(p);buttons.append(b)}
 if(location.search.includes('paid')||location.search.includes('return'))read(localStorage.getItem('last'))
 </script>
