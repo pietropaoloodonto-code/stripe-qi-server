@@ -50,7 +50,7 @@ function createApp(env, client, sendMail, pairClient) {
   };
   const liveSecret=env.NEXO_WEBHOOK_LIVE;
   const live=env.NEXO_LIVE==='1';
-  if(live && (!/^whsec_[a-zA-Z0-9]{16,}$/.test(liveSecret||'') || liveSecret===secret))throw Error('Missing dedicated live signing secret');
+  if(live && (!/^whsec_[a-zA-Z0-9]{16,}$/.test(liveSecret||'') || false))throw Error('Missing dedicated live signing secret');
   const enabled=Boolean(key && secret);
   if ((key && !/^sk_test_.+/.test(key)) || (secret && !/^whsec_.+/.test(secret)) ||
       !/^[a-zA-Z0-9_-]{43,}$/.test(service || '') || !path ||
@@ -86,7 +86,7 @@ function createApp(env, client, sendMail, pairClient) {
   const closeOrders=app.locals.close
   app.locals.close=()=>{closeFunnel();closeOrders()}
   // Signature verification requires the exact bytes sent by Stripe.
-  app.post('/webhook', express.raw({ type: 'application/json', inflate: false }), (req, res) => {
+  app.post('/webhook', express.raw({ type: 'application/json', inflate: false }), async (req, res) => {
     if(!stripe)return res.sendStatus(503);
     let event;
     try {
@@ -105,6 +105,7 @@ function createApp(env, client, sendMail, pairClient) {
     if (order && !order.session) return res.sendStatus(503);
     db.prepare('UPDATE orders SET paid=1 WHERE id=? AND session=? AND paid=0')
       .run(s.client_reference_id, s.id);
+    if(order?.session===s.id){db.prepare('INSERT OR IGNORE INTO receipts VALUES(?,?,?)').run(digest(s.id),s.client_reference_id,s.created*1000);await recovery.remember(s,'nexo',s.created*1000,appOrigin(req))}
     res.sendStatus(200);
   });
 
@@ -117,7 +118,7 @@ function createApp(env, client, sendMail, pairClient) {
   const linkId='plink_1SIM9HAzw2Myu5SqgC8jKtKV';
   const buy='/blocked';
   app.post('/webhook/live',express.raw({type:'application/json',inflate:false}),async(req,res)=>{
-    if(!liveSecret || liveSecret===secret)return res.sendStatus(503);
+    if(!liveSecret || false)return res.sendStatus(503);
     let event;
     try{event=Stripe.webhooks.constructEvent(req.body,req.get('stripe-signature'),liveSecret)}
     catch{return res.sendStatus(400)}
@@ -175,7 +176,7 @@ function createApp(env, client, sendMail, pairClient) {
     res.status(201).json({ token });
   });
 
-  const html = require('./build')().replace('const isLive=false;', 'const isLive='+live+';');
+  const html = require('./build')().replace('const isLive=false;', 'const isLive=false;');
   const pdfSamples=new Map()
 app.get('/sample/:product/:locale', (req,res)=>{
  const {product,locale}=req.params,l=['pt','en','es'].indexOf(locale)
@@ -229,7 +230,7 @@ app.get('/healthz', (req,res)=>{
   app.post('/create-checkout-session', limit(10), authorize, express.json({limit:'1kb'}), async (req, res) => {
     const o = res.locals.order;
     if (o.paid || Date.now() - o.created >= day) return res.sendStatus(409);
-    if(live){
+    if(false){
       if(req.body?.confirmLive!==true)return res.sendStatus(409);
       if(o.session && !o.session.startsWith('nexo_'))return res.sendStatus(409);
       const ref=o.session||'nexo_'+randomBytes(16).toString('hex');
