@@ -44,8 +44,8 @@ app.post('/setup',express.urlencoded({extended:false} ),async(req,res)=>{
  }
  const client={webhooks:stripe.webhooks,checkout:{sessions:{
  create:async(data,opts)=>{
- delete data.allowed_payment_method_types
- data.payment_method_types=['card']
+ 
+ data.allowed_payment_method_types=['card']
  data.customer_email=email
  data.metadata={...data.metadata,qa:sha(active)}
  data.line_items[0].price_data.product_data.name='TESTE • '+data.line_items[0].price_data.product_data.name
@@ -57,7 +57,7 @@ app.post('/setup',express.urlencoded({extended:false} ),async(req,res)=>{
  }}}
  nx=require('./server')({RAILWAY_PUBLIC_DOMAIN:domain,DB_PATH:':memory:',NEXO_LIVE:'1',NEXO_WEBHOOK_LIVE:hook.secret,STRIPE_SECRET_KEY:key,STRIPE_WEBHOOK_SECRET:hook.secret,REPORT_MAIL_KEY:mail},client,send,client)
  dna=require('./dna-server.cjs')({CREATOR_DOMAIN:domain,CREATOR_DB:':memory:',CREATOR_STRIPE_TEST_KEY:key,CREATOR_WEBHOOK_SECRET:hook.secret,CREATOR_FROM:'reports@madebypipa.com',RESEND_API_KEY:mail},client,send)
- const r=await send('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+mail,'Content-Type':'application/json'},body:JSON.stringify({from:'Pipa <reports@madebypipa.com>',to:[email],subject:'Seu acesso privado no iPhone',text:'Abra no Safari e mantenha a mesma aba. Acesso por até 3 horas. Não compartilhe.\n'+base+'/phone#'+phone+'\n\nUse apenas o cartão fictício 4242 4242 4242 4242 no checkout identificado como TESTE. Validade 12/34, CVC 123. Nunca informe um cartão real.'})})
+ const r=await send('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+mail,'Content-Type':'application/json'},body:JSON.stringify({from:'Pipa <reports@madebypipa.com>',to:[email],subject:'Acesso 2 - Testes no iPhone',text:'Abra no Safari e mantenha a mesma aba. Acesso por até 3 horas. Não compartilhe.\n'+base+'/phone#'+phone+'\n\nUse apenas o cartão fictício 4242 4242 4242 4242 no checkout identificado como TESTE. Validade 12/34, CVC 123. Nunca informe um cartão real.'})})
  if(!r.ok)throw Error('mail')
  stage='ready';res.redirect('/tests')
  }catch(e){await clean();stage='setup';res.status(500).send(String(e.code||e.type||'setup error'))}
