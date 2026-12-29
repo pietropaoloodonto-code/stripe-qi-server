@@ -5,7 +5,7 @@ const active=crypto.randomBytes(30).toString('hex')
 let hook,stripe,nx,expires=Date.now()+5400000,stage='setup',mails=0
 const ok=r=>r.headers.cookie?.split('; ').includes('__Host-qa='+active)
 app.set('trust proxy',1)
-app.use((req,res,next)=>{res.set({'Referrer-Policy':'no-referrer','Cache-Control':'no-store','X-Frame-Options':'DENY'});next()})
+app.use((req,res,next)=>{res.set({'Referrer-Policy':'same-origin','Cache-Control':'no-store','X-Frame-Options':'DENY'});next()})
 app.get('/qa',(req,res)=>res.send('<meta name="viewport" content="width=device-width"><form method=post action=/unlock><input type=password name=pin autocomplete=off><button>Abrir testes</button></form>'))
 app.post('/unlock',rate({limit:8,windowMs:60000}),express.urlencoded({extended:false}),(req,res)=>{
  if(req.get('origin')!==base||sha(String(req.body.pin))!=='1e28746715aee75894432c7025e04543adc3dbcbf74e5d1d071df79ee003a000')return res.sendStatus(403)
