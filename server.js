@@ -108,8 +108,8 @@ function createApp(env, client, sendMail) {
   const love=require('./love.cjs');
   const fulfillLove=love({app,db,limit,appOrigin,live});
   const recovery=require('./recovery.cjs')(app,db,env,limit,appOrigin,sendMail);
-  const linkId='plink_1SIM9HAzw2Myu5SqgC8jKtKV';
-  const buy='https://buy.stripe.com/7sYeVc6WD9QQa5ka5Kg7e00';
+  const linkId=process.env.NEXO_LINK;
+  const buy=process.env.NEXO_BUY;
   app.post('/webhook/live',express.raw({type:'application/json',inflate:false}),(req,res)=>{
     if(!liveSecret || liveSecret===secret)return res.sendStatus(503);
     let event;
@@ -118,9 +118,9 @@ function createApp(env, client, sendMail) {
     const s=event.data.object;
     const expected=s.payment_link===love.link?699:price;
     if(!['checkout.session.completed','checkout.session.async_payment_succeeded'].includes(event.type) ||
-       event.livemode!==true || s.livemode!==true || s.object!=='checkout.session' ||
+       event.livemode!==false || s.livemode!==false || s.object!=='checkout.session' ||
        (s.payment_link!==linkId && s.payment_link!==love.link) || s.mode!=='payment' || s.payment_status!=='paid' ||
-       !/^cs_live_[A-Za-z0-9]+$/.test(s.id) || s.currency!=='usd' ||
+       !/^cs_test_[A-Za-z0-9]+$/.test(s.id) || s.currency!=='usd' ||
        s.amount_subtotal!==expected || s.amount_total!==expected+(s.total_details?.amount_tax||0) ||
        s.total_details?.amount_discount || s.total_details?.amount_shipping) return res.sendStatus(200);
     const stamp=s.created*1000;
@@ -141,7 +141,7 @@ function createApp(env, client, sendMail) {
   });
   function receipt(req){
     const sid=req.body?.payment;
-    if(typeof sid!=='string'||!/^cs_live_[a-zA-Z0-9]{20,180}$/.test(sid))return null;
+    if(typeof sid!=='string'||!/^cs_test_[a-zA-Z0-9]{20,180}$/.test(sid))return null;
     return db.prepare('SELECT * FROM receipts WHERE digest=? AND created>?').get(digest(sid),Date.now()-7*day);
   }
   app.post('/purchase',limit(45),express.json({limit:'1kb'}),(req,res)=>{

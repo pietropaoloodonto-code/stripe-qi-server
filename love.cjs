@@ -1,8 +1,8 @@
 const {randomBytes,createHash}=require('node:crypto')
 const hash=x=>createHash('sha256').update(x).digest('hex')
 const week=604800000
-const link='plink_1SIirVAzw2Myu5SqTc86dHcp'
-const buy='https://buy.stripe.com/28E5kC4Ov5AA4L04Lqg7e01'
+const link=process.env.LOVE_LINK
+const buy=process.env.LOVE_BUY
 const activity=[
 'Em uma caminhada, alternem três minutos de fala e três de escuta. Antes de responder, resumam o que ouviram.|On a walk, swap three minutes of speaking for three of listening. Summarize before replying.|En un paseo, alternen tres minutos de habla y tres de escucha. Resuman antes de responder.',
 'Montem um calendário com uma noite reservada ao casal e outra com amigos. Deixem espaço para recusar convites.|Plan one date and one evening with friends. Leave room to decline plans.|Reserven una noche en pareja y otra con amigos. Dejen espacio para rechazar invitaciones.',
@@ -28,7 +28,7 @@ module.exports=function({app,db,limit,appOrigin,live}){
    clean()
    const key=randomBytes(32).toString('hex'),ref='love_'+randomBytes(16).toString('hex')
    if(payment){
-     if(typeof payment!=='string'||!/^cs_live_[a-zA-Z0-9]{20,180}$/.test(payment))return res.sendStatus(400)
+     if(typeof payment!=='string'||!/^cs_test_[a-zA-Z0-9]{20,180}$/.test(payment))return res.sendStatus(400)
      if(!db.prepare('UPDATE love SET owner=?,scores=?,lang=? WHERE paid=? AND owner IS NULL').run(hash(key),JSON.stringify(scores),lang,hash(payment)).changes)return res.sendStatus(409)
    }else db.prepare('INSERT INTO love VALUES(?,?,?,NULL,?,?)').run(ref,hash(key),JSON.stringify(scores),Date.now(),lang)
    res.cookie('__Host-love-'+ref,key,{secure:true,httpOnly:true,sameSite:'lax',path:'/',maxAge:week})
@@ -37,7 +37,7 @@ module.exports=function({app,db,limit,appOrigin,live}){
  app.post('/love/report',limit(50),json,(req,res)=>{
    if(req.get('origin')!==appOrigin(req))return res.sendStatus(403)
    const {ref,payment}=req.body||{}
-   if(payment&&typeof payment==='string'&&/^cs_live_[a-zA-Z0-9]{20,180}$/.test(payment)){
+   if(payment&&typeof payment==='string'&&/^cs_test_[a-zA-Z0-9]{20,180}$/.test(payment)){
      const row=db.prepare('SELECT owner,ref FROM love WHERE paid=? AND created>?').get(hash(payment),Date.now()-week)
      if(!row)return res.status(202).json({pending:true})
      if(!row.owner)return res.json({prepaid:true})

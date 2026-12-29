@@ -1,0 +1,33 @@
+<!doctype html><meta charset=utf-8><title>PIPA QA</title><h1>PIPA TESTE</h1><div id=buttons></div><p id=info></p><form method=post action=/close><button>Encerrar testes</button></form>
+<script>
+let a=Array(36).fill(1)
+async function post(path,data,headers={}){
+let r=await fetch(path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json',...headers},body:data?JSON.stringify(data):undefined})
+if(r.status!==200)throw Error(r.status+' '+path)
+return r.json()}
+async function run(p){
+try{
+let url,id
+if(p==='NEXO'){
+id=(await post('/attempt',{answers:a.slice(0,30)})).id
+url=(await post('/create-checkout-session',{confirmLive:true,lang:'pt'},{'x-attempt':id})).url
+}else if(p==='LOVE'){
+const r=await post('/love/order',{scores:[3,2,5,4,6],lang:'pt'});id=r.ref;url=r.url
+}else{
+const r=await post('/checkout',{answers:a,lang:'pt'});id=r.id;url=r.url
+}
+if(!/^https:\/\/(buy\.stripe\.com\/test_|checkout\.stripe\.com\/c\/pay\/cs_test_)/.test(url))throw Error('Bloqueado')
+localStorage.setItem(p,id);localStorage.setItem('last',p);location.assign(url)
+}catch(e){info.textContent=e.message}
+}
+async function read(p){
+let id=localStorage.getItem(p)
+try{
+let r=p==='NEXO'?await post('/results',null,{'x-attempt':id}):p==='LOVE'?await post('/love/report',{ref:id}):await post('/report',{answers:a,lang:'pt',id})
+info.textContent=p+' OK '+(r.result?.review.length||r.plan?.length||(r.source+' '+r.html.length))
+}catch(e){info.textContent=p+' '+e.message}
+}
+for(let p of ['NEXO','LOVE','CREATOR'])for(let op of [run,read]){
+let b=document.createElement('button');b.textContent=op.name+' '+p;b.onclick=()=>op(p);buttons.append(b)}
+if(location.search.includes('paid')||location.search.includes('return'))read(localStorage.getItem('last'))
+</script>
