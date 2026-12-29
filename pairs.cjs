@@ -100,7 +100,7 @@ module.exports=({app,db,limit,appOrigin,live,stripe})=>{
   }else if(p.payer!==role)return res.sendStatus(409)
   const base=appOrigin(req)+'/made-by-pipa?lang='+p.lang
   const session=await stripe.checkout.sessions.create({mode:'payment',client_reference_id:ref,locale:p.lang==='pt'?'pt-BR':p.lang,
-   payment_method_types:['card'],expires_at:p.since+3600,
+   allowed_payment_method_types:['card'],expires_at:p.since+3600,
    line_items:[{price:'price_1SIipLAzw2Myu5SqCljgdaQB',quantity:1}],
    success_url:base+'#payment={CHECKOUT_SESSION_ID}',cancel_url:base+'#pair='+ref,
    metadata:{product:'love_pair',attempt:p.attempt}

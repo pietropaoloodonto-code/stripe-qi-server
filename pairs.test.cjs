@@ -4,7 +4,7 @@ for(const scenario of ['distance','gift','together','guestPays'])test(scenario+'
  const secret='whsec_'+'x'.repeat(32),mails=[]
  let session,calls=0
  const stripe={checkout:{sessions:{async create(data){
- calls++;assert.equal(data.line_items[0].price,'price_1SIipLAzw2Myu5SqCljgdaQB')
+ calls++;assert.deepEqual(data.allowed_payment_method_types,['card']);assert(!('payment_method_types' in data));assert.equal(data.line_items[0].price,'price_1SIipLAzw2Myu5SqCljgdaQB')
  return session={...data,id:'cs_live_'+'b'.repeat(40),url:'https://checkout.stripe.com/example',status:'open'}
  },async retrieve(){return session}}}}
  const app=require('./server')({RAILWAY_PUBLIC_DOMAIN:'example.org',DB_PATH:':memory:',NEXO_WEBHOOK_LIVE:secret,NEXO_LIVE:'1',REPORT_MAIL_KEY:'re_fake'},null,async(_,o)=>{mails.push(JSON.parse(o.body));return {ok:true}},stripe)
