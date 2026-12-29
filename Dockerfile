@@ -2,7 +2,7 @@ FROM node:24-bookworm-slim
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && mkdir /data && chown node:node /data
-COPY build.js server.js quiz.js index.html nexo.css pipa.html love.cjs recovery.cjs recover.html ./
+COPY pairs.cjs book.cjs cognitive.cjs couple.cjs build.js server.js quiz.js index.html nexo.css pipa.html love.cjs recovery.cjs recover.html ./
 ENV NODE_ENV=production DB_PATH=/data/orders.sqlite PORT=3000
 COPY start.cjs ./
 EXPOSE 3000

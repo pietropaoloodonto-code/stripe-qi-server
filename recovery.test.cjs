@@ -17,13 +17,36 @@ for(const product of ['nexo','love'])test(product+' signed payment to email and 
  assert.equal((await api('/webhook/live',event,{'stripe-signature':sig})).status,200)
  assert.equal((await read('')).status,401)
  assert.equal((await api('/report-mail',{product,email:'other@example.org',lang:'pt'})).status,202)
- assert.equal(mail.length,0);await request();await request();assert.equal(mail.length,1)
+ assert.equal(mail.length,1);assert.match(mail[0].text,/Pagamento confirmado/)
+ assert.equal((await api('/webhook/live',event,{'stripe-signature':sig})).status,200)
+ assert.equal(mail.length,1);await request();await request();assert.equal(mail.length,1)
  const token=mail[0].text.split('#')[1]
  const opened=await api('/report-open',{token});assert.equal(opened.status,200)
  const cookie=opened.headers.get('set-cookie');assert.match(cookie,/HttpOnly/);assert.match(cookie,/Secure/)
  assert.equal((await api('/report-open',{token})).status,410)
  const recovered=await read(cookie.split(';')[0]);assert.equal(recovered.status,200)
+ const download=cookie=>api(love?'/love/report':'/results',love?{ref}:null,{cookie,...headers,'x-document':'report','x-pdf-name':'Marina'})
+ assert.equal((await download('')).status,401)
+ const doc=await download(owner)
+ assert.equal(Buffer.from(await doc.arrayBuffer()).subarray(0,5).toString(),'%PDF-')
  const result=await recovered.json();assert.deepEqual(result,await (await read(owner)).json())
  assert.equal(love?result.plan.length:result.result.review.length,love?5:30)
+ const direct=structuredClone(event);direct.data.object.client_reference_id=null;direct.data.object.id='cs_live_'+'b'.repeat(48)
+ const sign=Stripe.webhooks.generateTestHeaderString({payload:JSON.stringify(direct),secret})
+ assert.equal((await api('/webhook/live',direct,{'stripe-signature':sign})).status,200)
+ assert.equal(mail.length,2)
+ const claim=await (await api('/report-open',{token:mail[1].text.split('#')[1]})).json()
+ assert.match(claim.payment,/^claim_/)
+ const use=()=>love?api('/love/order',{payment:claim.payment,lang:'pt',scores:[1,2,3,4,5]}):api('/attempt',{answers:Array(30).fill(2),payment:claim.payment})
+ assert.equal((await use()).status,200);assert.equal((await use()).status,409)
+ const now=Date.now
+ try{
+ Date.now=()=>now()+29*86400000
+ assert.equal((await read(owner)).status,200)
+ assert.equal((await read(cookie.split(';')[0])).status,200)
+ Date.now=()=>now()+31*86400000
+ assert.equal((await read(owner)).status,401)
+ assert.equal((await read(cookie.split(';')[0])).status,401)
+ }finally{Date.now=now}
  if(process.env.QA_PDF)fs.writeFileSync('qa-'+product+'.json',JSON.stringify(result))
 })

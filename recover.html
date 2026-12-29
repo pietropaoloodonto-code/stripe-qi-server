@@ -7,7 +7,7 @@ history.replaceState(null,'',location.pathname+location.search)
 document.documentElement.lang=lang
 el('small').textContent=product==='love'?'LOVE MATCH':'NEXO'
 el('h1').textContent=t('Recuperar relatório|Recover report|Recuperar informe')
-el('p').textContent=token?t('Confirme para usar seu link de acesso único.|Confirm to use your one-time link.|Confirma para usar tu enlace de un solo uso.'):t('Use o e-mail da compra. Relatórios disponíveis por 7 dias após o pagamento.|Enter your checkout email. Reports are available for 7 days after payment.|Usa el correo de compra. Informes disponibles durante 7 días tras el pago.')
+el('p').textContent=token?t('Confirme para usar seu link de acesso único.|Confirm to use your one-time link.|Confirma para usar tu enlace de un solo uso.'):t('Use o e-mail da compra. Relatórios disponíveis por 30 dias após o pagamento.|Enter your checkout email. Reports are available for 30 days after payment.|Usa el correo de compra. Informes disponibles durante 30 días tras el pago.')
 if(token)el('input').disabled=el('input').hidden=true
 el('button').textContent=token?t('Abrir relatório|Open report|Abrir informe'):t('Enviar link|Send link|Enviar enlace')
 el('a').href=product==='love'?'/made-by-pipa?lang='+lang+'#love':'/quiz?lang='+lang
@@ -19,6 +19,7 @@ el('form').onsubmit=async e=>{
  if(!r.ok)throw Error()
  if(!token){el('form').hidden=true;el('[role]').textContent=t('Se encontrarmos uma compra válida, enviaremos um link válido por 15 minutos. Confira o spam.|If we find a valid order, we will send a link valid for 15 minutes. Check spam.|Si encontramos una compra válida, enviaremos un enlace válido por 15 minutos. Revisa spam.');return}
  const data=await r.json()
+ if(data.payment){location.replace((data.product==='love'?'/made-by-pipa':'/quiz')+'?lang='+lang+'#payment='+data.payment);return}
  if(data.product==='love'){localStorage.setItem('loveRef',data.id);location.replace('/made-by-pipa?restored=1&lang='+lang+'#love')}
  else location.replace('/quiz?checkout=returned&id='+data.id+'&lang='+lang)
  }catch{el('[role]').textContent=t('Não foi possível concluir. Solicite outro link em alguns minutos.|Unable to continue. Request another link in a few minutes.|No se pudo completar. Solicita otro enlace en unos minutos.');el('button').disabled=false}
