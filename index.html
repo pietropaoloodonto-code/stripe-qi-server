@@ -143,10 +143,11 @@ let prepaid=false,payment=typeof location.hash==='string'?(new URLSearchParams(l
 function resumeLink(){
  try{const last=localStorage.getItem('nexo-paid');return last&&/^[a-f0-9]{32}$/.test(last)&&!prepaid?btn(tr('again'),'resumePaid()','link'):''}catch{return ''}
 }
+const mailReady=false;
 function resumePaid(){attempt=localStorage.getItem('nexo-paid');check()}
 function home(){if(!prepaid)pulse('visit');
  view='home';person='';current=null;
- main.innerHTML='<section class="hero"><div><small>'+tr('brand').toUpperCase()+'</small><h1>'+tr('hero')+'</h1><p>'+tr('intro')+'</p>'+btn((prepaid?tr('next'):tr('start'))+' &nbsp; →','start()')+'<div class="meta">'+(prepaid?tr('included'):tr('meta'))+'</div><p class="hint">'+(prepaid?'':tr('unit'))+'</p>'+resumeLink()+'</div>'+demo()+'</section><div class="features">'+[0,1,2].map(i=>'<article><small>'+(1+i*10)+' – '+(10+i*10)+'</small><b>'+tr('l'+i)+'</b><p>'+tr('d'+i)+'</p></article>').join('')+'</div>'
+ main.innerHTML='<section class="hero"><div><small>'+tr('brand').toUpperCase()+'</small><h1>'+tr('hero')+'</h1><p>'+tr('intro')+'</p>'+btn((prepaid?tr('next'):tr('start'))+' &nbsp; →','start()')+'<div class="meta">'+(prepaid?tr('included'):tr('meta'))+'</div><p class="hint">'+(prepaid?'':tr('unit'))+'</p>'+resumeLink()+(mailReady&&!prepaid?'<p><a style="color:inherit" href="/recover?product=nexo&lang='+['pt','en','es'][lang]+'">'+['Recuperar relatório por e-mail','Recover report by email','Recuperar informe por correo'][lang]+'</a></p>':'')+'</div>'+demo()+'</section><div class="features">'+[0,1,2].map(i=>'<article><small>'+(1+i*10)+' – '+(10+i*10)+'</small><b>'+tr('l'+i)+'</b><p>'+tr('d'+i)+'</p></article>').join('')+'</div>'
 }
 function pulse(stage){
  try{

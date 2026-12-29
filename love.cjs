@@ -46,7 +46,7 @@ module.exports=function({app,db,limit,appOrigin,live}){
    const id=req.body?.ref
    if(typeof id!=='string'||!/^love_[a-f0-9]{32}$/.test(id))return res.sendStatus(401)
    const key=(req.get('cookie')||'').split(/; */).find(x=>x.startsWith('__Host-love-'+id+'='))?.split('=')[1]
-   const row=key&&find.get(hash(key),Date.now()-week)
+   const row=key&&(find.get(hash(key),Date.now()-week)||db.prepare('SELECT * FROM love WHERE paid IS NOT NULL AND ref IN (SELECT id FROM report_access WHERE token=? AND expiry>?) AND created>?').get(hash(key),Date.now(),Date.now()-week))
    if(!row||row.ref!==id)return res.sendStatus(401)
    if(!row.paid)return res.status(202).json({pending:true})
    const scores=JSON.parse(row.scores)

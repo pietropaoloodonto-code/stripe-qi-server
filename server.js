@@ -29,7 +29,7 @@ const price = 999;
 const digest = value => createHash('sha256').update(value).digest();
 const bearer = req => /^Bearer ([A-Za-z0-9_-]+)$/.exec(req.get('authorization'))?.[1] || '';
 
-function createApp(env, client) {
+function createApp(env, client, sendMail) {
   if(env.RAILWAY_PUBLIC_DOMAIN){
     env={APP_ORIGIN:'https://'+env.RAILWAY_PUBLIC_DOMAIN,
       QUIZ_SERVICE_KEY:randomBytes(32).toString('base64url'),...env};
@@ -66,7 +66,7 @@ function createApp(env, client) {
     db.prepare('DELETE FROM orders WHERE created <= ?').run(Date.now() - 7 * day);
   };
   purge();
-  const timer = setInterval(purge, 3600000);
+  const timer = setInterval(()=>{purge();recovery.clean()}, 3600000);
   timer.unref();
   const app = express();
   app.locals.close = () => { clearInterval(timer); db.close(); };
@@ -107,6 +107,7 @@ function createApp(env, client) {
   // The Payment Link only requires its own signing secret. No live API key.
   const love=require('./love.cjs');
   const fulfillLove=love({app,db,limit,appOrigin,live});
+  const recovery=require('./recovery.cjs')(app,db,env,limit,appOrigin,sendMail);
   const linkId='plink_1SIM9HAzw2Myu5SqgC8jKtKV';
   const buy='https://buy.stripe.com/7sYeVc6WD9QQa5ka5Kg7e00';
   app.post('/webhook/live',express.raw({type:'application/json',inflate:false}),(req,res)=>{
@@ -124,7 +125,7 @@ function createApp(env, client) {
        s.total_details?.amount_discount || s.total_details?.amount_shipping) return res.sendStatus(200);
     const stamp=s.created*1000;
     if(!Number.isFinite(stamp)||stamp<Date.now()-7*day||stamp>Date.now()+300000)return res.sendStatus(200);
-    if(fulfillLove(s,stamp))return res.sendStatus(200);
+    if(fulfillLove(s,stamp)){recovery.remember(s,'love',stamp);return res.sendStatus(200);}
     const ref=s.client_reference_id;
     const pending=typeof ref==='string' && /^nexo_[a-f0-9]{32}$/.test(ref)
       ?db.prepare('SELECT id FROM orders WHERE session=? AND paid=0').get(ref):null;
@@ -135,6 +136,7 @@ function createApp(env, client) {
       if(saved.changes && pending)db.prepare('UPDATE orders SET paid=1,created=? WHERE id=?').run(stamp,pending.id);
       db.exec('COMMIT');
     }catch(err){db.exec('ROLLBACK');throw err}
+    recovery.remember(s,'nexo',stamp);
     res.sendStatus(200);
   });
   function receipt(req){
@@ -167,9 +169,9 @@ function createApp(env, client) {
     db.prepare('SELECT 1 FROM orders LIMIT 1').get();
     res.json({status:'ok',stripeMode:live?'live':enabled?'test':'disabled'});
   });
-  app.get('/made-by-pipa',(req,res)=>res.sendFile(require('node:path').join(__dirname,'pipa.html')));
+  app.get('/made-by-pipa',(req,res)=>res.send(require('node:fs').readFileSync(require('node:path').join(__dirname,'pipa.html'),'utf8').replace('const mailReady=false','const mailReady='+recovery.enabled)));
   app.get('/love',(req,res)=>res.redirect('/made-by-pipa#love'));
-  app.get(['/', '/quiz'], (req,res)=>res.send(html));
+  app.get(['/', '/quiz'], (req,res)=>res.send(html.replace('const mailReady=false','const mailReady='+recovery.enabled)));
   app.post('/attempt', limit(15), express.json({limit:'2kb'}), (req,res)=>{
     if(req.get('origin')!==appOrigin(req)) return res.sendStatus(403);
     const result=require('./quiz').score(req.body?.answers);
@@ -198,8 +200,8 @@ function createApp(env, client) {
       if(!/^[a-f0-9]{32}$/.test(id||''))return res.sendStatus(401);
       token=(req.get('cookie')||'').split(/; */).find(c=>c.startsWith('__Host-nexo-'+id+'='))?.split('=')[1]||'';
     }
-    const order = db.prepare('SELECT id,created,paid,session FROM orders WHERE token=? AND created>?')
-      .get(digest(token), Date.now() - 7 * day);
+    const order = db.prepare('SELECT id,created,paid,session FROM orders WHERE (token=? OR (paid=1 AND id IN (SELECT id FROM report_access WHERE token=? AND expiry>?))) AND created>?')
+      .get(digest(token),digest(token).toString('hex'),Date.now(),Date.now()-7*day);
     if (!order) return res.sendStatus(401);
     res.locals.order = order;
     next();

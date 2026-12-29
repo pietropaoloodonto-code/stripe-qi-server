@@ -1,0 +1,26 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content=no-referrer><title>Made by Pipa</title>
+<style>body{margin:0;min-height:100svh;background:radial-gradient(ellipse at top,#27224e,#080917 65%);color:#fff;font:17px/1.5 system-ui;display:grid;place-items:center}main{width:min(88vw,430px)}small,a{color:#aee5ff}input,button{box-sizing:border-box;width:100%;font:inherit;padding:14px;border:1px solid #9693c8;border-radius:12px;margin:8px 0}input{color:white;background:#151327}button{cursor:pointer;background:#bcddff;color:#141327;font-weight:bold}</style>
+<main><small></small><h1></h1><p></p><form><input type=email autocomplete=email aria-label="Email" placeholder="Email" required maxlength=254><button></button></form><p role=status></p><a></a></main>
+<script>
+const q=new URLSearchParams(location.search),product=q.get('product')==='love'?'love':'nexo',lang=['en','es'].includes(q.get('lang'))?q.get('lang'):'pt',t=s=>s.split('|')[['pt','en','es'].indexOf(lang)],el=s=>document.querySelector(s),token=location.hash.slice(1)
+history.replaceState(null,'',location.pathname+location.search)
+document.documentElement.lang=lang
+el('small').textContent=product==='love'?'LOVE MATCH':'NEXO'
+el('h1').textContent=t('Recuperar relatório|Recover report|Recuperar informe')
+el('p').textContent=token?t('Confirme para usar seu link de acesso único.|Confirm to use your one-time link.|Confirma para usar tu enlace de un solo uso.'):t('Use o e-mail da compra. Relatórios disponíveis por 7 dias após o pagamento.|Enter your checkout email. Reports are available for 7 days after payment.|Usa el correo de compra. Informes disponibles durante 7 días tras el pago.')
+if(token)el('input').disabled=el('input').hidden=true
+el('button').textContent=token?t('Abrir relatório|Open report|Abrir informe'):t('Enviar link|Send link|Enviar enlace')
+el('a').href=product==='love'?'/made-by-pipa?lang='+lang+'#love':'/quiz?lang='+lang
+el('a').textContent=t('Voltar|Back|Volver')
+el('form').onsubmit=async e=>{
+ e.preventDefault();el('button').disabled=true
+ try{
+ const r=await fetch(token?'/report-open':'/report-mail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(token?{token}:{email:el('input').value.trim(),product,lang})})
+ if(!r.ok)throw Error()
+ if(!token){el('form').hidden=true;el('[role]').textContent=t('Se encontrarmos uma compra válida, enviaremos um link válido por 15 minutos. Confira o spam.|If we find a valid order, we will send a link valid for 15 minutes. Check spam.|Si encontramos una compra válida, enviaremos un enlace válido por 15 minutos. Revisa spam.');return}
+ const data=await r.json()
+ if(data.product==='love'){localStorage.setItem('loveRef',data.id);location.replace('/made-by-pipa?restored=1&lang='+lang+'#love')}
+ else location.replace('/quiz?checkout=returned&id='+data.id+'&lang='+lang)
+ }catch{el('[role]').textContent=t('Não foi possível concluir. Solicite outro link em alguns minutos.|Unable to continue. Request another link in a few minutes.|No se pudo completar. Solicita otro enlace en unos minutos.');el('button').disabled=false}
+}
+</script>
