@@ -260,11 +260,19 @@ function rename(value){
  document.querySelector('.recipient').textContent=value.trim();
  document.querySelector('#certButton').disabled=!value.trim()
 }
+async function mobileFile(url,options,file){
+ try{
+ const r=await fetch(url,options)
+ if(!r.ok||!r.headers.get('content-type')?.includes('application/pdf'))throw Error()
+ const blob=await r.blob()
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(blob);a.download=file+'.pdf';document.body.append(a);a.click();a.remove()
+ setTimeout(()=>URL.revokeObjectURL(a.href),120000)
+ }catch{alert('PDF indisponível. Tente novamente no Safari.')}
+}
 function printDoc(isCert){
- if(isCert&&!person.trim())return;
- document.body.classList.toggle('certOnly',isCert);
- document.title='Nexo - '+tr(isCert?'cert':'report');
- window.print()
+ if(isCert&&!person.trim())return
+ mobileFile('/results',{headers:{'X-Attempt':attempt,'x-document':isCert?'cert':'report','x-pdf-lang':['pt','en','es'][lang],'x-pdf-name':encodeURIComponent(person||'')}},isCert?'Certificado-NEXO':'NEXO')
 }
 function show(r){
  current=r;view='score';

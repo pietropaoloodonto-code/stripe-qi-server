@@ -146,9 +146,22 @@ function cut(el,i,play=false){
 }
 function result(message=''){
 stopScan();const p=profile(),{first,arch,rank,format,pace,title,ties}=p;
-let action=paidHTML?'<button class="cta" onclick="window.print()">'+T[60]+'</button>':(checking?'':'<button class="cta" onclick="checkout()">'+T[54]+'</button>'+(id?'<button onclick="verify()">'+T[59]+'</button>':''));
+let action=paidHTML?'<input id="pdfName" maxlength="55" placeholder="Nome no PDF (opcional)" style="font-size:16px;padding:14px;border-radius:12px;width:100%;margin:10px 0"><button class="cta" onclick="saveCreator()">Baixar PDF ↓</button>':(checking?'':'<button class="cta" onclick="checkout()">'+T[54]+'</button>'+(id?'<button onclick="verify()">'+T[59]+'</button>':''));
 let page=sheet(1,T[45],'<h2>'+title+'</h2><p>'+(ties>1?T[51]:'')+'</p><div class="stamp">'+badge(p)+'<div><div class="mono">'+T[46]+' 0'+(p.idx+1)+' / 09</div><h3>'+arch[0]+'</h3><p>'+arch[1]+'</p></div></div><div class="grid"><div class="card">'+T[47]+'<h3>'+format+'</h3></div><div class="card">'+T[48]+'<h3>'+pace+'</h3></div></div><h3>'+T[49]+'</h3>'+bars(rank.slice(0,3).map(r=>[r.name,r.value]),100)+'<div class="card">'+T[50]+' • '+first.name+'<h3>'+first.idea+'</h3></div>'+studio(first)+'<p class="hint">'+T[52]+'</p>'+(!paidHTML&&live?'<div class="card"><div class="mono">'+({pt:'DO PRIMEIRO POST AO DIA 30',en:'FROM YOUR FIRST POST TO DAY 30',es:'DE TU PRIMER POST AL DÍA 30'})[lang]+'</div><h3>'+first.name+' · '+format+'</h3><p>'+({pt:'Já dá para testar a ideia acima. Se quiser continuar, use o calendário para decidir o que publicar nos próximos 30 dias, no seu ritmo.',en:'Try the idea above today. For what comes next, use the calendar to plan 30 days of content at your own pace.',es:'Prueba hoy la idea de arriba. Para seguir, usa el calendario para organizar 30 días de contenido a tu ritmo.'})[lang]+'</p></div>':'')+'<div class="actions"><p role="status">'+(message||(paidHTML?T[62]:T[55]))+'</p><div class="row actions"><button onclick="reset()">'+T[53]+'</button>'+action+'</div></div>');
 main.innerHTML='<article class="book">'+page+paidHTML+'</article>';topView()
+}
+async function mobileFile(url,options,file){
+ try{
+ const r=await fetch(url,options)
+ if(!r.ok||!r.headers.get('content-type')?.includes('application/pdf'))throw Error()
+ const blob=await r.blob()
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(blob);a.download=file+'.pdf';document.body.append(a);a.click();a.remove()
+ setTimeout(()=>URL.revokeObjectURL(a.href),120000)
+ }catch{alert('PDF indisponível. Tente novamente no Safari.')}
+}
+function saveCreator(){
+ mobileFile('/report',{method:'POST',headers:{'Content-Type':'application/json','x-document':'report','x-pdf-lang':lang,'x-pdf-name':encodeURIComponent(document.getElementById('pdfName').value)},body:JSON.stringify({answers,lang,id,live})},'Creator-DNA')
 }
 async function post(path){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({answers,lang,id,live})});if(!r.ok)throw Error();return r.json()}
 async function checkout(){if(checking)return;checking=true;result('Stripe…');try{persist();let r=await post('/checkout');id=r.id;persist();pulse("checkout");location.assign(r.url)}catch{checking=false;result(T[61])}}
