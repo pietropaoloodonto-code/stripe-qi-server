@@ -14,8 +14,7 @@ function samplePdf(){
 async function downloadBook(cert=false){
  const i=sel.selectedIndex,locale=['pt','en','es'][i]
  try{
- const name=prompt(['Nomes do casal','Your names','Nombres de la pareja'][i])
- if(name===null)return
+ const name=document.getElementById('coupleNames').value.trim()
  const headers={'Content-Type':'application/json','x-document':cert?'cert':'report','x-pdf-name':encodeURIComponent(name.slice(0,55)),'x-pdf-lang':locale}
  const r=await fetch('/love/report',{method:'POST',headers,body:JSON.stringify({ref:premium.ref})})
  if(!r.ok||!r.headers.get('content-type')?.includes('application/pdf'))throw Error()
@@ -206,7 +205,7 @@ async function buyReport(btn){
 }
 function paid(){
  const {plan,scores}=premium
- return '<div class="panel"><small>Love Match Premium / Made by Pipa</small><h1>'+Math.round(scores.reduce((a,b)=>a+b)*100/30)+'% · '+t('Plano a dois|Your date plan|Plan en pareja')+'</h1><p>'+t('Comecem pelos temas com mais diferenças. Se as notas empatarem, escolham pela curiosidade. Afinidade mede preferências de hoje, não o futuro do casal.|Start with the biggest differences. Break ties by curiosity. Scores reflect preferences today, not your future.|Empiecen por las mayores diferencias. En empate elijan por curiosidad. La afinidad refleja preferencias actuales, no el futuro.')+'</p><button class="cta" onclick="downloadBook()">'+t('Baixar PDF|Download PDF|Descargar PDF')+'</button>'+pdfGuide('love',sel.selectedIndex)+plan.map(({i,points,activity,prompt},j)=>'<div class="line"><small>0'+(j+1)+' / 05</small><h2>'+t(topics[i])+' · '+Math.round(points*100/6)+'%</h2><p>'+t(points<3?'Alternem quem decide.|Take turns choosing.|Alternen quién decide.':points<5?'Procurem um meio-termo.|Find a middle ground.|Busquen un punto medio.':'Transformem uma preferência em ritual.|Make a preference a ritual.|Conviertan una preferencia en ritual.')+' '+t(activity)+'</p><b>'+t(prompt)+'</b></div>').join('')+'<button onclick="reset()">'+t('Fechar relatório|Close report|Cerrar informe')+'</button></div>'}
+ return '<div class="panel"><small>Love Match Premium / Made by Pipa</small><h1>'+Math.round(scores.reduce((a,b)=>a+b)*100/30)+'% · '+t('Plano a dois|Your date plan|Plan en pareja')+'</h1><p>'+t('Comecem pelos temas com mais diferenças. Se as notas empatarem, escolham pela curiosidade. Afinidade mede preferências de hoje, não o futuro do casal.|Start with the biggest differences. Break ties by curiosity. Scores reflect preferences today, not your future.|Empiecen por las mayores diferencias. En empate elijan por curiosidad. La afinidad refleja preferencias actuales, no el futuro.')+'</p><label style="display:block;margin:1rem 0">'+t('Nomes do casal (opcional)|Your names (optional)|Nombres de la pareja (opcional)')+'<input id="coupleNames" maxlength="55" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;font-size:16px;padding:12px;border:1px solid #ffffff55;background:#161429;color:white;border-radius:12px;margin-top:8px"></label><button class="cta" onclick="downloadBook()">'+t('Baixar PDF|Download PDF|Descargar PDF')+'</button>'+pdfGuide('love',sel.selectedIndex)+plan.map(({i,points,activity,prompt},j)=>'<div class="line"><small>0'+(j+1)+' / 05</small><h2>'+t(topics[i])+' · '+Math.round(points*100/6)+'%</h2><p>'+t(points<3?'Alternem quem decide.|Take turns choosing.|Alternen quién decide.':points<5?'Procurem um meio-termo.|Find a middle ground.|Busquen un punto medio.':'Transformem uma preferência em ritual.|Make a preference a ritual.|Conviertan una preferencia en ritual.')+' '+t(activity)+'</p><b>'+t(prompt)+'</b></div>').join('')+'<button onclick="reset()">'+t('Fechar relatório|Close report|Cerrar informe')+'</button></div>'}
 async function recover(payment=''){
  const id=++run
  document.body.className='love'
@@ -300,7 +299,7 @@ main.innerHTML='<div class="hero"><div><small>'+ (love?t('2 pessoas · 3 maneira
 art(love)}
 main.focus({preventScroll:true});scrollTo(0,0);if(location.hash==='#apps')document.querySelector('section').scrollIntoView()}
 function reset(){if(pair){premium=null;return leavePair()}run++;premium=null;phase=0;answers=[];render()}
-onhashchange=reset;sel.onchange=()=>inviteCode?inviteScreen():render();onpagehide=()=>{answers=[];phase=0};onpageshow=e=>{if(e.persisted){if(pair)resumePair(pair.ref);else reset()}};init()
+onhashchange=()=>{if(location.hash.startsWith("#invite="))location.reload();else reset()};sel.onchange=()=>inviteCode?inviteScreen():render();onpagehide=()=>{answers=[];phase=0};onpageshow=e=>{if(e.persisted){if(pair)resumePair(pair.ref);else reset()}};init()
 
 function pdfGuide(product,i){
  const ua=typeof navigator==='object'?navigator.userAgent||'':''
