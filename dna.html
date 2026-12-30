@@ -34,12 +34,23 @@ button:focus-visible,.cta:focus-visible{outline:3px solid var(--accent);outline-
 @media(prefers-reduced-motion:reduce){button,.cta{transition:none!important;transform:none!important}}
 }@media screen{button.option{margin:12px 0;line-height:1.4}button.option[aria-pressed=true]{background:#bd90ff24;border-color:#d6abff;box-shadow:0 0 0 2px #d6abff24}button.option[aria-pressed=true] b{background:#debaff;color:#210e38}.actions,.quiz .row:has(.ghost){gap:12px;flex-wrap:wrap}button.ghost{min-height:44px;padding-inline:10px}.intro button.cta span{display:inline-grid;place-items:center;border-radius:50%;width:30px;height:30px;background:#ffffff50;margin-left:12px}.intro button.cta{padding:13px 21px}@media(max-width:560px){.intro button.cta,.book .actions button.cta{width:100%}.actions button.cta{padding:13px 16px}}}
 @media screen{body .intro button.cta{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:455px;min-height:64px;padding:12px 19px;font-size:clamp(17px,1.5vw,19px);text-align:left;box-sizing:border-box}body .intro button.cta span{flex:none;width:36px;height:36px;margin:0;font-size:22px;line-height:1}@media(max-width:560px){body .intro button.cta{max-width:none;padding:13px 16px;min-height:72px;font-size:clamp(18px,5.2vw,21px);font-weight:800;letter-spacing:-.35px;background:linear-gradient(110deg,#bba7ff,#e6b6ff 60%,#ffb4dc);box-shadow:inset 0 1px 1px #fff9,0 8px 28px #b36cff4d}body .intro button.cta span{width:42px;height:42px;color:white;background:#301840;font-size:25px}}}
+
+body:has(main .intro .notice) #test[data-live]{display:none}
+@media screen and (max-width:600px) and (max-height:820px){
+ body:has(main .intro) main{padding:10px 0}
+ body main .intro{padding-top:clamp(102px,calc(42svh - 135px),210px)}
+ body:has(main .intro)>canvas{height:clamp(112px,calc(42svh - 125px),222px);top:72px;mask-image:linear-gradient(transparent,black 12%,black 76%,transparent)}
+ body main .intro h1{font-size:clamp(32px,9.6vw,44px);margin:10px 0;line-height:1.04}
+ body main .intro p{font-size:16px;line-height:1.35;margin:10px 0 16px}
+ body main .intro p.notice{font-size:14px;margin:6px 0 12px}
+ body main .intro button.cta{min-height:62px;padding:10px 16px}
+}
 </style>
 <canvas aria-hidden="true"></canvas><header><button class="brand" onclick="if(!checking&&confirm('Sair do teste? Suas respostas serão descartadas.'))reset()"><svg width="26" height="34" viewBox="0 0 26 34" fill="none" stroke-width="3" stroke-linecap="round"><path stroke="#d089ff" d="M4 3C4 17 22 17 22 31M6 6H20M6 28H20"/><path stroke="#9187ff" d="M22 3C22 17 4 17 4 31M9 11H17M9 23H17"/></svg>Creator<b>DNA</b></button><nav><select aria-label="Idioma / Language" onchange="change(this.value)"><option>PT</option><option>EN</option><option>ES</option></select><button onclick="info()">Como funciona</button><button class="round" id="motion"></button></nav></header>
 <main tabindex="-1"></main><footer>© Creator DNA<button onclick="info()">Teste e privacidade ↗</button></footer><dialog><h3>Como funciona</h3><p></p><form method="dialog"><button class="cta">OK</button></form></dialog><div id="test"></div><script>
 const live=__LIVE__,mail=__MAIL__;
 const lang='__LANG__',T=__WORDS__,[topics,style,archetypes]=__DATA__;
-document.querySelector('select').value=lang.toUpperCase();document.querySelector('dialog p').textContent=T[44];document.querySelector('#test').textContent=T[43];
+document.querySelector('select').value=lang.toUpperCase();document.querySelector('dialog p').textContent=T[44];document.querySelector('#test').textContent=T[43];if(live)document.querySelector('#test').setAttribute('data-live','');
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),motion=document.querySelector('#motion');
 let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,angle=.3,w,h,last=0;
 function draw(){if(!(w>0&&h>0))return;
