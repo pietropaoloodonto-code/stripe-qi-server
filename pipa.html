@@ -30,6 +30,13 @@ button:focus-visible,.cta:focus-visible{outline:3px solid var(--accent);outline-
 .panel button{margin-block:6px;max-width:100%}.panel button.choice{margin:12px 0;line-height:1.4}
 @media(max-width:580px){.playModes{max-width:none}.playModes button.cta{font-size:15px;padding:10px 12px;gap:10px}.panel button.cta{width:100%}}
 }
+
+@media screen and (max-width:600px) and (max-height:735px){
+ body .hero:has(button[onclick*="together"]){padding:10px 0}
+ body .hero:has(button[onclick*="together"]) canvas{max-height:24svh;width:min(100%,30svh)}
+ body .hero:has(button[onclick*="together"]) h1{margin:12px 0;font-size:42px}
+ body .hero:has(button[onclick*="together"]) p{margin:10px 0 16px;font-size:16px;line-height:1.4}
+}
 </style><style>.pdfGuide{margin:16px 0;padding:14px;border:1px solid currentColor;border-radius:14px;text-align:left;line-height:1.45;font-size:15px;overflow-wrap:anywhere;width:100%;box-sizing:border-box}.pdfGuide summary{cursor:pointer;font-weight:700}.pdfGuide a{color:inherit;text-decoration:underline;user-select:all}.pdfGuide p{font-size:15px}@media print{.pdfGuide{display:none!important}}</style>
 <nav><a href="#home"><i></i>Made by Pipa</a><select aria-label="Idioma"><option>PT</option><option>EN</option><option>ES</option></select></nav><main tabindex="-1"></main><footer>© Made by Pipa <span>Creator DNA ・ NEXO ・ Love Match</span></footer>
 <script>
